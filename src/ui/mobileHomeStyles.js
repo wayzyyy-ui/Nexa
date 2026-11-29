@@ -27,7 +27,6 @@ export const MOBILE_HOME_CSS = `
   }
   .nx-home-redesign .nx-home-search svg { width: calc(14 * var(--hm)); height: calc(14 * var(--hm)); }
   .nx-home-redesign .nx-home-search::before, .nx-home-redesign .nx-home-search::after,
-  .nx-home-redesign .nx-ai-pill::before, .nx-home-redesign .nx-ai-pill::after,
   .nx-home-redesign .nx-hw-mob::before, .nx-home-redesign .nx-hw-mob::after { display: none; }
   .nx-home-redesign .nx-home-device-section { margin-top: calc(14 * var(--hm)) !important; }
   .nx-home-redesign .nx-home-device-heading { margin-bottom: calc(14 * var(--hm)) !important; }
@@ -62,8 +61,7 @@ export const MOBILE_HOME_CSS = `
   .nx-home-redesign .nx-home-assistant { margin-top: calc(19 * var(--hm)); }
   .nx-home-redesign .nx-ai-pill {
     min-height: calc(61 * var(--hm)); padding: calc(10 * var(--hm)) calc(18 * var(--hm)) !important;
-    gap: calc(14 * var(--hm)); animation: none; background-size: 100% 100% !important;
-    background-image: linear-gradient(105deg, color-mix(in srgb, var(--blue) 23%, var(--panel)), color-mix(in srgb, var(--mint) 20%, var(--panel))) !important;
+    gap: calc(14 * var(--hm));
     border-color: color-mix(in srgb, var(--text) 40%, transparent) !important;
     backdrop-filter: none; box-shadow: none;
   }
@@ -74,7 +72,7 @@ export const MOBILE_HOME_CSS = `
   .nx-home-redesign .nx-ai-pill > svg:last-child { display: none; }
   .nx-home-redesign .nx-home-duo { gap: calc(12 * var(--hm)); margin-top: calc(30 * var(--hm)); align-items: stretch; }
   .nx-home-redesign :is(.nx-hw-mob, .nx-hn-mob) {
-    min-height: calc(213 * var(--hm)); border-radius: 999px !important;
+    min-height: calc(213 * var(--hm)); border-radius: calc(72 * var(--hm)) !important;
     padding: calc(19 * var(--hm)) calc(14 * var(--hm)) calc(20 * var(--hm)) !important;
     background: transparent; box-shadow: none; backdrop-filter: none;
   }

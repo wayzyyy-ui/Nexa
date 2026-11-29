@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#001627" />
+  <title>Опрос об устройствах — NEXA</title>
+  <meta name="description" content="12 вопросов об устройствах и дизайне для дипломного проекта NEXA." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="/fonts/Manrope-Variable.ttf" as="font" type="font/ttf" crossorigin />
+  <link rel="stylesheet" href="/research.css" />
+  <script src="/research.js" type="module"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Сайт NEXA"><img src="/favicon.svg" alt="NEXA" width="80" height="80" /></a>
+    <span id="page-label" hidden>Опросник</span>
+  </header>
+  <main id="survey-main">
+    <section id="welcome" class="screen welcome" aria-labelledby="welcome-title">
+      <div class="panel welcome-card">
+        <div class="welcome-intro">
+        <h1 id="welcome-title" tabindex="-1">Помогите сделать NEXA удобнее!</h1>
+        <p class="lead">NEXA — приложение, которое объединяет цифровые устройства разных брендов. Это часть моего дипломного проекта.</p>
+        <p class="description">Хочу узнать, как вы пользуетесь своими устройствами, с какими трудностями сталкиваетесь и что думаете о внешнем виде NEXA.</p>
+        <p class="meta">12 вопросов · Около 5 минут</p>
+        </div>
+        <form id="start-form">
+          <label class="email-label" for="email">Электронная почта</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@yandex.ru" aria-describedby="email-hint" required />
+          <p id="email-hint" class="privacy-note">Для участия укажите электронную почту. Результаты будут представлены в дипломе в обобщённом виде, без публикации адресов.</p>
+          <label class="consent"><input id="privacy" name="privacyAccepted" type="checkbox" required /><span>Согласен(на) на обработку почты и ответов для исследования согласно <a href="/privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a>.</span></label>
+          <button class="primary" type="submit" disabled>Начать опрос</button>
+        </form>
+        <noscript><p>Чтобы заполнить опрос, включите JavaScript в браузере.</p></noscript>
+      </div>
+    </section>
+    <section id="survey" class="screen survey" aria-labelledby="survey-title" hidden>
+      <div class="survey-heading">
+        <h1 id="survey-title" tabindex="-1">Как вы пользуетесь своими устройствами</h1>
+        <p class="meta">12 вопросов · Около 5 минут</p>
+        <div class="key" aria-label="Обозначения вариантов ответа">
+          <span><i class="choice-mark radio" aria-hidden="true"></i><span>Один вариант</span></span>
+          <span><i class="choice-mark square" aria-hidden="true"></i><span>Несколько вариантов</span></span>
+          <span><svg class="triangle-key" viewBox="0 0 32 32" aria-hidden="true"><path d="M14.3 4.5a2 2 0 0 1 3.4 0l12 21a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z" /></svg><span>До трёх вариантов</span></span>
+        </div>
+      </div>
+      <form id="research-form">
+        <div id="questions"></div>
+        <label class="trap" aria-hidden="true">Сайт<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <div class="submit-area">
+          <p id="status" role="status" aria-live="polite" tabindex="-1"></p>
+          <div class="form-actions"><button id="send" class="primary" type="submit">Отправить ответы</button></div>
+          <p class="privacy-note">Ответы отправятся только после нажатия кнопки. Поля со свободным ответом можно пропустить.</p>
+        </div>
+      </form>
+    </section>
+    <section id="thanks" class="screen thanks" aria-labelledby="thanks-title" hidden>
+      <div class="panel thanks-card"><h1 id="thanks-title" tabindex="-1">Спасибо за ответы!</h1><a href="/" class="primary">Сайт NEXA</a></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 // Главная на компьютере (макет 2026-11-12): компактные карточки. Телефон — в Home.jsx, его это не касается.
 // Стили — src/ui/desktopHomeStyles.js (классы nx-hd-*), размеры в px: заголовок карточки 17, текст 14, подписи 12–13
+import { AssistantShortcut } from "./AssistantOutline.jsx";
 import { C } from "../../ui/theme.js";
 import { Icon } from "../../ui/icons.jsx";
 import { deviceStatus } from "../../lib/devices.js";
@@ -145,13 +146,13 @@ export function HomeDesktop({ devices, art, empty, activity, schedule, extra, on
       </div>
       <div className="nx-hd-col">
         <WeatherCard schedule={schedule} onToday={onToday} onNotes={onNotes} />
-        <button type="button" className="nx-hd-ai" onClick={onAssistant}>
+        <AssistantShortcut className="nx-hd-ai" onClick={onAssistant}>
           <span className="nx-hd-ai-ico" aria-hidden="true">{Icon.sparkle({ c: C.onFold, s: 20 })}</span>
           <span className="nx-hd-ai-text">
             <span className="nx-hd-h">AI-Ассистент</span>
             <span className="nx-hd-sub">Чем могу помочь?</span>
           </span>
-        </button>
+        </AssistantShortcut>
         {extra}
       </div>
     </div>

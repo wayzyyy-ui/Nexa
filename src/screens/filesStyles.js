@@ -15,7 +15,7 @@ export const filesStyles = `
   .nx-files-screen .ng-crumbs > button:nth-child(3n+2):not(.nx-storage-crumb, .nx-back-btn) {
     background: linear-gradient(110deg, ${C.foldDeep}, ${C.foldGreen}) !important;
   }
-  .nx-files-screen .nx-storage-crumb { background: ${C.foldDeep} !important; color: ${C.actionMint} !important; }
+  .nx-files-screen .nx-storage-crumb { background: ${C.actionMint} !important; color: ${C.onAccent} !important; }
   .nx-files-screen .ng-crumbs > button:focus-visible { text-decoration: underline; }
   .nx-files-track {
     position: relative;

@@ -1,5 +1,6 @@
 // Главная (макет 2026-10, второй вариант): устройства, складка, ассистент, активность
 import { useRef, useState, useLayoutEffect, useEffect } from "react";
+import { AssistantShortcut } from "./home/AssistantOutline.jsx";
 import { C } from "../ui/theme.js";
 import { Icon } from "../ui/icons.jsx";
 import { deviceStatus } from "../lib/devices.js";
@@ -264,19 +265,17 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
     />
   ));
 
-  // Ассистент — крупная таблетка (на компьютере со свечением по макету)
+  // Кнопка ассистента на мобильной главной.
   const aiPill = (cls) => (
-    <button type="button" className={`nx-row-btn nx-pill-card nx-ai-pill nx-ai-flow nx-glass nx-glass-prominent ${cls || ""}`} onClick={() => onNavigate("assistant")}
+    <AssistantShortcut className={`nx-row-btn nx-pill-card nx-ai-pill ${cls || ""}`} onClick={() => onNavigate("assistant")}
       style={{ ...btnReset, width: "100%", textAlign: "left", color: C.text }}>
-      <span className="nx-ai-flow-art" aria-hidden="true" />
-      <span className="nx-ai-pill-rim" aria-hidden="true" />
       <span aria-hidden="true" className="nx-ai-pill-icon">{Icon.sparkle({ c: C.onFold, s: 22 })}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span className="ng-display nx-ai-pill-title">AI-Ассистент</span>
         <span className="nx-ai-pill-sub" style={{ display: "block", fontSize: 13, color: C.muted, marginTop: 3 }}>Чем могу помочь?</span>
       </span>
       {Icon.chevron({ c: C.text, s: 20 })}
-    </button>
+    </AssistantShortcut>
   );
 
   return (

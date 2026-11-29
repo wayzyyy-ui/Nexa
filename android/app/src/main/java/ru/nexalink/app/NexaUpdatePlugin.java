@@ -17,8 +17,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
@@ -39,7 +38,7 @@ import java.security.MessageDigest;
  */
 @CapacitorPlugin(name = "NexaUpdate")
 public class NexaUpdatePlugin extends Plugin {
-    private volatile boolean cancelled = false;
+    private Thread worker;
     private volatile HttpURLConnection current = null;
 
     private File apkFile() {
@@ -48,69 +47,105 @@ public class NexaUpdatePlugin extends Plugin {
         return new File(dir, "nexa-update.apk");
     }
 
+    private File partialDir() {
+        return new File(getContext().getNoBackupFilesDir(), "apk-download");
+    }
+
+    private void progress(long loaded, long total) {
+        JSObject p = new JSObject();
+        p.put("loaded", loaded);
+        p.put("total", total);
+        notifyListeners("progress", p);
+    }
+
     @PluginMethod
-    public void download(PluginCall call) {
+    public void pending(PluginCall call) {
+        String sha = call.getString("sha256", "");
+        long size = call.getData().optLong("size", 0L);
+        JSObject r = new JSObject();
+        r.put("loaded", ApkDownload.resumable(sha, size) ? ApkDownload.partial(partialDir(), sha).length() : 0);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public synchronized void download(PluginCall call) {
         String url = call.getString("url", "");
-        long size = call.getLong("size", 0L);
+        long size = call.getData().optLong("size", 0L);
         String sha = call.getString("sha256", "");
         if (!url.startsWith("https://")) { call.reject("Адрес обновления должен быть https", "bad_url"); return; }
-        cancelled = false;
-        new Thread(() -> {
-            File out = apkFile();
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                current = c;
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(30000);
-                c.setInstanceFollowRedirects(true);
-                int code = c.getResponseCode();
-                if (code != 200) { call.reject("Сервер ответил " + code, "http"); return; }
-                long total = c.getContentLengthLong();
-                if (total <= 0) total = size;
-                MessageDigest md = MessageDigest.getInstance("SHA-256");
-                long loaded = 0, lastSent = 0;
-                try (InputStream in = c.getInputStream(); FileOutputStream fo = new FileOutputStream(out)) {
-                    byte[] buf = new byte[64 * 1024];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        if (cancelled) throw new InterruptedException("cancel");
-                        fo.write(buf, 0, n);
-                        md.update(buf, 0, n);
-                        loaded += n;
-                        // Прогресс — не чаще чем каждые 128 КБ
-                        if (loaded - lastSent > 128 * 1024 || loaded == total) {
-                            lastSent = loaded;
-                            JSObject p = new JSObject();
-                            p.put("loaded", loaded);
-                            p.put("total", total);
-                            notifyListeners("progress", p);
-                        }
+        if (worker != null) { call.reject("Обновление уже скачивается", "busy"); return; }
+        worker = new Thread(() -> downloadFile(call, url, size, sha));
+        worker.start();
+    }
+
+    private void downloadFile(PluginCall call, String url, long size, String sha) {
+        File dir = partialDir();
+        File part = ApkDownload.partial(dir, sha);
+        boolean resume = ApkDownload.resumable(sha, size);
+        try {
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException();
+            // Другой SHA означает другой APK. Храним только текущую загрузку.
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) if (!f.equals(part)) f.delete();
+            long offset = resume && part.length() <= size ? part.length() : 0;
+            progress(offset, size);
+            if (!resume || offset != size) {
+                while (true) {
+                    if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    current = c;
+                    try {
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(30000);
+                        ApkDownload.receive(c, part, offset, size, this::progress);
+                        break;
+                    } catch (ApkDownload.Failure e) {
+                        if (!"range".equals(e.code) || offset == 0) throw e;
+                        offset = 0;
+                    } finally {
+                        current = null;
+                        c.disconnect();
                     }
                 }
-                if (size > 0 && loaded != size) { out.delete(); call.reject("Файл скачался не целиком — повторите", "size"); return; }
-                String got = hex(md.digest());
-                if (!sha.isEmpty() && !sha.equalsIgnoreCase(got)) { out.delete(); call.reject("Файл повреждён — контрольная сумма не совпала. Повторите", "sha256"); return; }
+            }
+            String got = ApkDownload.checksum(part);
+            if (!sha.isEmpty() && !sha.equalsIgnoreCase(got))
+                throw new ApkDownload.Failure("sha256", "Файл повреждён — повторите загрузку");
+            synchronized (this) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+                long loaded = part.length();
+                if (!part.renameTo(apkFile())) throw new IOException();
                 JSObject r = new JSObject();
                 r.put("size", loaded);
                 r.put("sha256", got);
                 call.resolve(r);
-            } catch (InterruptedException e) {
-                out.delete();
-                call.reject("Загрузка отменена", "cancel");
-            } catch (Exception e) {
-                out.delete();
-                call.reject(cancelled ? "Загрузка отменена" : "Нет связи — загрузка прервалась", cancelled ? "cancel" : "network");
-            } finally {
-                current = null;
             }
-        }).start();
+        } catch (Exception e) {
+            if (Thread.currentThread().isInterrupted() || e instanceof InterruptedException) {
+                part.delete();
+                call.reject("Загрузка отменена", "cancel");
+            } else if (e instanceof ApkDownload.Failure) {
+                ApkDownload.Failure failure = (ApkDownload.Failure) e;
+                if (!resume || "sha256".equals(failure.code) || "size".equals(failure.code)) part.delete();
+                progress(part.length(), size);
+                call.reject(failure.getMessage(), failure.code);
+            } else {
+                call.reject("Не удалось сохранить обновление — проверьте свободное место", "storage");
+            }
+        } finally {
+            synchronized (this) { worker = null; }
+        }
     }
 
     @PluginMethod
-    public void cancel(PluginCall call) {
-        cancelled = true;
-        HttpURLConnection c = current;
-        if (c != null) try { c.disconnect(); } catch (Exception ignored) {}
+    public synchronized void cancel(PluginCall call) {
+        if (worker != null) {
+            worker.interrupt();
+            HttpURLConnection c = current;
+            if (c != null) try { c.disconnect(); } catch (Exception ignored) {}
+        } else {
+            ApkDownload.partial(partialDir(), call.getString("sha256", "")).delete();
+        }
         call.resolve();
     }
 

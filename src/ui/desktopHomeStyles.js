@@ -2,47 +2,35 @@
 import { DESKTOP_MQ, PHONE_MQ } from "./theme.js";
 
 export const DESKTOP_HOME_CSS = `
-/* Переливание двигается отдельным слоем: текст и значок остаются неподвижными. */
-.nx-ai-pill.nx-ai-flow {
-  position: relative; isolation: isolate; overflow: hidden;
-  animation: none !important; background: color-mix(in srgb, var(--blue-light) 65%, var(--panel)) !important;
-  border-color: color-mix(in srgb, var(--text) 35%, transparent) !important;
+/* Контур и заливка меняют форму вместе. Размер кнопки и её содержимое неподвижны. */
+button.nx-assistant-shortcut {
+  position: relative; isolation: isolate; overflow: visible;
+  background: transparent !important; border-color: transparent !important; transform: none !important;
 }
-.nx-ai-pill .nx-ai-flow-art {
-  position: absolute; inset: -80% -65%; pointer-events: none; z-index: -1;
-  background:
-    radial-gradient(ellipse at 76% 52%, color-mix(in srgb, var(--mint-light) 78%, transparent), transparent 48%),
-    radial-gradient(ellipse at 24% 35%, color-mix(in srgb, var(--blue-light) 88%, transparent), transparent 54%),
-    linear-gradient(110deg, color-mix(in srgb, var(--blue-light) 70%, var(--panel)), color-mix(in srgb, var(--mint-light) 66%, var(--panel)));
-  animation: nx-ai-silk 26s ease-in-out infinite alternate;
+.nx-home-redesign button.nx-assistant-shortcut { background: transparent !important; border-color: transparent !important; }
+.nx-assistant-shortcut .nx-ai-pill-title { color: var(--text); font-weight: 700; }
+.nx-assistant-shortcut > .nx-assistant-outline {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  pointer-events: none; z-index: -1;
 }
-.nx-ai-pill.nx-ai-flow::before, .nx-ai-pill.nx-ai-flow::after { display: none; }
-/* Тёмная тема: та же расцветка, но глубже — плашка не спорит со светом вокруг */
-:root:not([data-theme="light"]) .nx-ai-pill.nx-ai-flow { background: color-mix(in srgb, var(--blue-light) 35%, var(--bg)) !important; }
-:root:not([data-theme="light"]) .nx-ai-pill .nx-ai-flow-art { filter: brightness(0.62) saturate(1.1); }
-.nx-ai-pill.nx-ai-flow .nx-ai-pill-title { color: var(--on-fold); font-weight: 700; }
-.nx-ai-pill.nx-ai-flow .nx-ai-pill-sub { color: color-mix(in srgb, var(--on-fold) 85%, transparent) !important; }
-:root[data-theme="light"] .nx-ai-pill.nx-ai-flow .nx-ai-pill-sub { color: var(--muted) !important; }
-@keyframes nx-ai-silk {
-  0% { transform: translate3d(-9%, -3%, 0) rotate(-9deg); }
-  50% { transform: translate3d(3%, 4%, 0) rotate(3deg); }
-  100% { transform: translate3d(10%, -2%, 0) rotate(10deg); }
+.nx-assistant-outline path {
+  d: var(--rim-start); stroke: var(--rim-stroke, var(--surface-line)); stroke-width: 1px;
 }
-.nx-ai-pill-rim { display: none; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .nx-ai-pill:is(:hover, :focus-visible) > .nx-ai-pill-rim {
-    display: block; position: absolute; inset: 0; border-radius: inherit; padding: 2px;
-    pointer-events: none;
-    background: linear-gradient(110deg, transparent 32%, var(--blue) 42%, var(--action-mint) 50%, var(--on-fold) 53%, transparent 65%) 100% 0 / 300% 100%;
-    -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
-    mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude;
-    animation: nx-pill-wave 1.4s ease-in-out;
-  }
+.nx-assistant-shortcut:is([data-held], :active, :focus-visible) {
+  --rim-feedback: nx-pill-wave; --rim-stroke: var(--mint);
 }
-@keyframes nx-pill-wave { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-.nx-lite .nx-ai-flow-art { animation: none; }
-@media (prefers-reduced-motion: reduce) { .nx-ai-pill .nx-ai-flow-art { animation: none; } }
+@media (any-hover: hover) {
+  .nx-assistant-shortcut:hover { --rim-feedback: nx-pill-wave; --rim-stroke: var(--mint); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nx-assistant-outline path { animation: var(--rim-feedback, none) 1.8s linear infinite; }
+}
+@keyframes nx-pill-wave {
+  0%, 100% { d: var(--rim-start); }
+  25% { d: var(--rim-upper); stroke: var(--action-mint); }
+  50% { d: var(--rim-turn); stroke: var(--assistant-sky); }
+  75% { d: var(--rim-lower); }
+}
 @media ${DESKTOP_MQ} {
   :root[data-theme="light"] body:has(.nx-home-glow) .ng-sidebar { background: transparent !important; }
   /* Содержимое — по центру свободной области (2026-11-05, просьба автора), складка — фоном у правого края */
@@ -291,20 +279,11 @@ export const DESKTOP_HOME_CSS = `
 
 /* ═══ Правки по макету 2026-11-14 (компьютер) ═══ */
 @media ${DESKTOP_MQ} {
-  /* Ассистент — «таблетка» как на макете: тёмно-синий слева переходит в сине-мятный справа,
-     светлая обводка, значок — сине-мятный круг. Ровная, без бликов стекла */
   .nx-hd-ai { min-height: 76px; padding: 0 28px 0 16px; gap: 14px; border-radius: 999px;
-    border: 1px solid var(--surface-line);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 26%, var(--bg)) 0%, color-mix(in srgb, var(--mint) 30%, color-mix(in srgb, var(--blue) 40%, var(--bg))) 100%);
-    box-shadow: none;
-    transition: filter 160ms ease, border-color 160ms ease; }
-  .nx-hd-ai:hover { filter: brightness(1.1); border-color: color-mix(in srgb, var(--text) 40%, transparent); }
+    border: 1px solid var(--surface-line); box-shadow: none; }
   .nx-hd-ai-ico { width: 46px; height: 46px; }
   .nx-hd-ai .nx-hd-h { font-size: 20px; }
   .nx-hd-ai .nx-hd-sub { color: color-mix(in srgb, var(--text) 78%, transparent); }
-  :root[data-theme="light"] .nx-hd-ai {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 14%, var(--panel)) 0%, color-mix(in srgb, var(--mint) 26%, var(--panel)) 100%);
-    border-color: var(--surface-line); }
 
   /* Узкое окно: поиск-таблетка наезжала на заголовок «Главная» (верхняя строка закреплена поверх экрана).
      До 1360 px поиск — значком внутри общей таблетки, до 1080 px — ещё и дата без дня недели и месяца */

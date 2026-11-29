@@ -86,7 +86,7 @@ export const APP_CSS = `
           --blue: #4A6FFF;  --blue-dark: #1A2454;  --blue-light: #7C97FF;
           --mint: #00FFDF;  --mint-dark: #0F3D38;  --mint-light: #7EF0E0;
           --green: #47DE8E;  --red: #DE4747;
-          --action-mint: #00FFDF; --on-accent: #07080C;  --chip: #2A2C34;
+          --action-mint: #00FFDF; --assistant-sky: #00A6FF; --on-accent: #07080C;  --chip: #2A2C34;
           --avatar-bg: #E3E4E8; --avatar-ink: #0B0F16;
           --glass: rgba(20, 22, 28, 0.92);
           --glass-border: rgba(255, 255, 255, 0.08);
@@ -131,7 +131,7 @@ export const APP_CSS = `
           --blue: #4A6FFF;  --blue-dark: #DCE4FF;  --blue-light: #7C97FF;
           --mint: #10BFA8;  --mint-dark: #D3F2EC;  --mint-light: #7EE6D8;
           --green: #1C9E5E;  --red: #D23C3C;
-          --action-mint: #00FFDF; --on-accent: #07080C;  --chip: #CBD3DE;
+          --action-mint: #00FFDF; --assistant-sky: #00A6FF; --on-accent: #07080C;  --chip: #CBD3DE;
           --avatar-bg: #FFFFFF; --avatar-ink: #111933;
           --glass: rgba(248, 250, 252, 0.9);
           --glass-border: rgba(24, 32, 58, 0.10);
@@ -497,11 +497,6 @@ export const APP_CSS = `
 
         /* ── Правки по макету 2026-10-27 (второй заход) ── */
         /* Ассистент: цвет медленно переливается (просьба автора; 14 с на круг, только при обычном движении и не в облегчённом режиме) */
-        .nx-ai-flow { background-image: linear-gradient(110deg, color-mix(in srgb, var(--blue) 16%, transparent), color-mix(in srgb, var(--mint) 12%, transparent), color-mix(in srgb, var(--blue) 6%, transparent), color-mix(in srgb, var(--mint) 16%, transparent)) !important;
-          background-size: 300% 100% !important; animation: nx-ai-flow 14s ease-in-out infinite alternate; }
-        @keyframes nx-ai-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-        @media (prefers-reduced-motion: reduce) { .nx-ai-flow { animation: none; } }
-        .nx-lite .nx-ai-flow { animation: none; }
         /* Имя устройства в таблетке: переносы только между словами, слово длиннее строки — с многоточием (FitName) */
         .nx-fit-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: none;
           font-size: 14px; font-weight: 600; line-height: 1.2; }

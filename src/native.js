@@ -108,7 +108,11 @@ export async function updateDownload(info, onProgress) {
   try { return await updPlugin.download({ url: info.url, size: info.size || 0, sha256: info.sha256 || "" }); }
   finally { Promise.resolve(sub).then((h) => h?.remove()).catch(() => {}); }
 }
-export const updateCancel = () => updPlugin?.cancel().catch(() => {});
+export const updateCancel = (sha256) => updPlugin?.cancel({ sha256 }).catch(() => {});
+export async function updatePending(info) {
+  try { return (await updPlugin.pending({ sha256: info.sha256, size: info.size })).loaded || 0; }
+  catch { return 0; } // Предыдущие APK ещё не поддерживают докачку.
+}
 export async function updateCanInstall() { try { return (await updPlugin.canInstall()).allowed; } catch { return false; } }
 export const updateOpenSettings = () => updPlugin?.openInstallSettings().catch(() => {});
 export const updateInstall = () => updPlugin.install();

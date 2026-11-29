@@ -1,11 +1,11 @@
 {
-  "version": "0.20.3",
-  "notes": "- Обновление 0.20.3\n- Улучшилось: кнопки «Назад» и надпись на плашке «Хранилище» стали мятными\n- Улучшилось: в светлой теме у нового чата появился мятный оттенок, а из просмотра фотографий в заметках убрали ползунок\n- Починилось: заголовок «Хранилище» читается в светлой теме",
-  "pub_date": "2026-11-21T18:56:28.035Z",
+  "version": "0.20.4",
+  "notes": "- Обновление 0.20.4\n- Добавилось: отдельный опрос о ваших устройствах и дизайне NEXA — 12 вопросов без регистрации\n- Улучшилось: кнопка AI-Ассистента получила мятно-синий градиент и плавную анимацию контура при нажатии и наведении\n- Улучшилось: обновлены скругления карточек на Главной телефона и мятная плашка «Хранилище»\n- Починилось: загрузка обновления Android продолжается после обрыва связи и повторного открытия приложения",
+  "pub_date": "2026-11-29T19:21:32.376Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUc1VnSFdoVW85WXhxRGNud3MrTzc4TFNhb1k4REd0SExCWnVPQlY5bVB0enBSamxFTXdaOEVWTCtSaUtBQ2dkRE9tcDl4anN0ZnRQd2xjdnNGd1VOZTVQakhnUCtFSkE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1Mjg3Mzg3CWZpbGU6TkVYQV8wLjIwLjNfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMjAuMwpnZGh2dXFMY0tNVDhKY3JFU01seHZpZThmczRRSC9SaFFkNmt0L1lOa1oyaTJCVWF4RzNoa3poYlFMR1U5Rml5amNpaTFsVlQwZ2NqaDhJSkRVdjdCdz09Cg==",
-      "url": "https://nexa-link.ru/nexa-setup.exe?v=0.20.3"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUc1VnSFdoVW85WS9US2tpTzJQelVNemdEZ3NqaWRNUVkrNzN0K3VtTTJheFd0WTBBL3pNUDlOSUdxSmMrMEdqSi8xSTl5QmJjRlB6Y2JReWMvbXdLZDRXYy9USjRZWFFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTgwMDkyCWZpbGU6TkVYQV8wLjIwLjRfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMjAuNAplYnZIQzN3ZG02UW1VclhPVWxWQ1cwbXZSK3JRbGdmck9hRXlrQnhsb2JtL0tqK1VjeWRITzBkMWd0UlJWTlhrc3JteFhOQnplUlpiOFliNkRrK0RCQT09Cg==",
+      "url": "https://nexa-link.ru/nexa-setup.exe?v=0.20.4"
     }
   }
 }

@@ -242,7 +242,7 @@ export function ScreenSettings({ onAbout, user, onLogin, onDeleteData, onApprove
     <div className="nx-theme-gallery" role="group" aria-label="Тема оформления">
       {[["light", "Светлая", dayArt], ["dark", "Тёмная", nightArt]].map(([value, label, src]) => (
         <button key={value} type="button" className="nx-theme-card" aria-pressed={theme === value} onClick={() => setTheme(value)}>
-          <img src={src} alt="" width="768" height="768" />
+          <img src={src} alt="" width="768" height="768" draggable={false} />
           <span>{label}</span>
         </button>
       ))}

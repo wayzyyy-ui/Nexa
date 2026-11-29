@@ -32,7 +32,7 @@ import { Icon } from "./ui/icons.jsx";
 import { readManualCity, TODAY } from "./lib/weather.js";
 import { plural, toMb, fileBytes, formatSize, mmss, hhmm } from "./lib/format.js";
 import { SCHEDULE_KEY, dayKey, dayFromKey, sortSchedule, itemsOn, nextScheduleItem, scheduleDayLabel, SCHEDULE_MIGRATED_KEY, scheduleMigrated, loadSchedule } from "./lib/schedule.js";
-import { updResume } from "./lib/updates.js";
+import { updResume, useApkResume } from "./lib/updates.js";
 import { CHATS_KEY, loadChats, chatMigration, useAuth, takeManualSignOut, clearLocalAccountData } from "./lib/auth.js";
 import { sessionIdOf, securityKey, loadSecurity, SECURITY_MAX, clientLabel, checkOwnSession, revokeSession, signOutOthers } from "./lib/security.js";
 import { needsSignal } from "./lib/devicePush.js";
@@ -2125,6 +2125,7 @@ export default function NexaApp() {
   // Новая версия приложения: проверяем при запуске и когда приложение
   // снова открыли из фона (на сайте checkForUpdate сразу возвращает null)
   const [appUpdate, setAppUpdate] = useState(null);
+  useApkResume(appUpdate);
   const [updateCheckedAt, setUpdateCheckedAt] = useState(0);
   // Какая версия стоит — спрашиваем у Android (versionName из build.gradle), а не у кода сайта
   const [installedVersion, setInstalledVersion] = useState(VERSION);

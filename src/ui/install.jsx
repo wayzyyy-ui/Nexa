@@ -1,10 +1,10 @@
 // Установка и обновление: баннеры, «Скачать APK», карточка обновления, экран «Обновите NEXA»
 import { useEffect, useState } from "react";
-import { updateCancel, updateOpenSettings, openUpdate, isDesktop } from "../native.js";
+import { updateOpenSettings, openUpdate, isDesktop } from "../native.js";
 import { C, fontDisplay } from "./theme.js";
 import { Icon } from "./icons.jsx";
 import { mbText } from "../lib/format.js";
-import { APK_URL, rememberApkDownload, useSiteApkUpdate, INSTALL_DISMISS_KEY, APK_DOWNLOADED_KEY, UPDATE_DISMISS_KEY, PC_DOWNLOADED_KEY, versionCode, useUpdState, updStart } from "../lib/updates.js";
+import { APK_URL, rememberApkDownload, useSiteApkUpdate, INSTALL_DISMISS_KEY, APK_DOWNLOADED_KEY, UPDATE_DISMISS_KEY, PC_DOWNLOADED_KEY, versionCode, useUpdState, updStart, cancelApkUpdate } from "../lib/updates.js";
 import { installPlatform } from "../lib/hooks.js";
 import { openExternal } from "../lib/desktop.js";
 import { SectionTitle, SettingsGroup, SettingsRow, QrCode, btnReset, LogoMark, Logo } from "./base.jsx";
@@ -280,20 +280,21 @@ export function UpdateActions({ update, onLater, big }) {
   const note = (text, color = C.mutedSoft) => <div style={{ fontSize: 13, color, lineHeight: 1.5, marginTop: 10 }}>{text}</div>;
   const row = (...kids) => <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12, justifyContent: big ? "center" : "flex-start" }}>{kids}</div>;
 
-  if (mine.state === "downloading") {
+  const paused = mine.state === "paused";
+  if (mine.state === "downloading" || paused) {
     const pct = mine.total ? Math.min(100, Math.round((mine.loaded / mine.total) * 100)) : 0;
     const checking = mine.total && mine.loaded >= mine.total;
     return (
       <div role="status" style={{ marginTop: 12, textAlign: "left" }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13, color: C.muted }}>
-          <span>{checking ? (isDesktop ? "Проверяем подпись — затем NEXA перезапустится новой версией" : "Проверяем файл…") : `Скачиваем — ${pct}%`}</span>
+          <span>{checking ? (isDesktop ? "Проверяем подпись — затем NEXA перезапустится новой версией" : "Проверяем файл…") : `${paused ? "Ждём сеть" : "Скачиваем"} — ${pct}%`}</span>
           <span style={{ fontFamily: fontDisplay }}>{mine.total ? `${mbText(mine.loaded)} из ${mbText(mine.total)}` : mbText(mine.loaded)}</span>
         </div>
         <div style={{ height: 4, borderRadius: 10, marginTop: 8, overflow: "hidden", background: `color-mix(in srgb, ${C.text} 10%, transparent)` }}>
           <div style={{ height: "100%", width: `${Math.max(2, pct)}%`, background: `linear-gradient(90deg, ${C.blue}, ${C.mint})`, transition: "width 200ms linear" }} />
         </div>
         {/* На ПК отмены нет: файл маленький, а модуль обновлений Tauri прервать нельзя */}
-        {!checking && !isDesktop && row(ghost("Отменить", updateCancel))}
+        {!checking && !isDesktop && row(ghost("Отменить", () => cancelApkUpdate(update)))}
       </div>
     );
   }

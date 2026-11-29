@@ -1,6 +1,6 @@
 // Обновление приложения: общий ход установки изнутри (updState / updStart) и APK для сайта
 import { useState, useEffect, useSyncExternalStore } from "react";
-import { updateCanInstall, updateInstall, updateSigner, updateDownload } from "../native.js";
+import { updateCanInstall, updateInstall, updateSigner, updateDownload, updatePending, updateCancel, isNative } from "../native.js";
 import { isDesktop } from "./platform.js";
 import { desktopUpdateInstall } from "./desktop.js";
 
@@ -54,7 +54,8 @@ export const updSubs = new Set();
 
 export const updSet = (patch) => { updState = { ...updState, ...patch }; updSubs.forEach((f) => f()); };
 
-export const useUpdState = () => useSyncExternalStore((f) => { updSubs.add(f); return () => updSubs.delete(f); }, () => updState);
+const subscribe = (f) => { updSubs.add(f); return () => updSubs.delete(f); };
+export const useUpdState = () => useSyncExternalStore(subscribe, () => updState);
 
 export async function updProceed() {
   if (!(await updateCanInstall())) { updSet({ state: "needPerm" }); return; }
@@ -88,26 +89,71 @@ async function desktopStart(info) {
   }
 }
 
+let starting = false;
+let cancelGeneration = 0;
 export async function updStart(info) {
   if (isDesktop) return desktopStart(info);
-  if (["downloading", "installing"].includes(updState.state) && updState.version === info.version) {
-    if (updState.state === "installing") updProceed(); // «Открыть установщик ещё раз»
+  if (starting || updState.state === "downloading" || (updState.state === "installing" && updState.version === info.version)) {
+    if (!starting && updState.state === "installing") updProceed(); // «Открыть установщик ещё раз»
     return;
   }
-  // Подпись: Android ставит обновление поверх только с тем же ключом — проверяем заранее
-  if (info.signer) {
-    const mine = await updateSigner();
-    if (mine && mine !== info.signer) { updSet({ state: "signer", version: info.version }); return; }
-  }
-  updSet({ state: "downloading", loaded: 0, total: info.size || 0, error: "", version: info.version });
+  starting = true;
+  const generation = cancelGeneration;
   try {
+    if (info.signer) {
+      const mine = await updateSigner();
+      if (mine && mine !== info.signer) { updSet({ state: "signer", version: info.version }); return; }
+    }
+    const loaded = await updatePending(info);
+    if (generation !== cancelGeneration) return;
+    updSet({ state: "downloading", loaded, total: info.size || 0, error: "", version: info.version });
     await updateDownload(info, (loaded, total) => updSet({ loaded, total: total || info.size || 0 }));
   } catch (e) {
     if (e?.code === "cancel") { updSet({ state: "idle" }); return; }
+    if (e?.code === "interrupted") { updSet({ state: "paused" }); return; }
     updSet({ state: "error", error: e?.message || "Не скачалось — проверьте интернет и повторите" });
     return;
-  }
+  } finally { starting = false; }
   await updProceed();
+}
+
+export async function cancelApkUpdate(info) {
+  cancelGeneration++;
+  if (updState.state === "paused") {
+    updSet({ state: "idle", loaded: 0 });
+  }
+  await updateCancel(info.sha256);
+}
+
+export function useApkResume(info) {
+  const state = useSyncExternalStore(subscribe, () => updState.state);
+  useEffect(() => {
+    if (!isNative || !info || updState.state !== "idle") return;
+    let active = true;
+    const generation = cancelGeneration;
+    updatePending(info).then((loaded) => {
+      if (active && generation === cancelGeneration && loaded > 0 && updState.state === "idle") {
+        updSet({ state: "paused", loaded, total: info.size, version: info.version });
+        if (navigator.onLine) updStart(info);
+      }
+    });
+    return () => { active = false; };
+  }, [info]);
+  useEffect(() => {
+    if (!isNative || !info || state !== "paused" || updState.version !== info.version) return;
+    const retry = () => {
+      if (navigator.onLine && !document.hidden && updState.state === "paused") updStart(info);
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    // Wi-Fi может оставаться подключённым даже при временном обрыве интернета.
+    const timer = setInterval(retry, 15000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [info, state]);
 }
 
 // Вернулись из настроек «Установка неизвестных приложений» — продолжаем сами
