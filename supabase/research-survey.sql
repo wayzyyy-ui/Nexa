@@ -15,6 +15,11 @@ alter table public.research_survey drop constraint if exists research_survey_ans
 alter table public.research_survey add constraint research_survey_answers_check
   check (jsonb_typeof(answers) = 'object' and pg_column_size(answers) <= 8192);
 create index if not exists research_survey_created_at_idx on public.research_survey (created_at desc);
+-- Одна анкета на почту, даже при одновременной отправке из двух вкладок.
+-- Старые строки без почты разрешены. Если уже есть повторы, индекс не создастся:
+-- сначала проверьте их вручную; этот файл ничего не удаляет и не перезаписывает.
+create unique index if not exists research_survey_email_unique_idx
+  on public.research_survey (lower(btrim(email))) where email is not null;
 alter table public.research_survey enable row level security;
 revoke all on public.research_survey from anon, authenticated;
 grant select, insert on public.research_survey to service_role;

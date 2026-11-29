@@ -83,14 +83,14 @@ test('сохраняет почту, согласие и все ответы; с
   process.env.SUPABASE_URL = 'https://survey.invalid';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'survey-test-key';
   let saved;
-  let fail = false;
+  let failureCode = null;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const path = new URL(url).pathname;
     if (path.includes('/rpc/')) return new Response('true', { headers: { 'content-type': 'application/json' } });
     assert.equal(path, '/rest/v1/research_survey');
     assert.equal(options.method, 'POST');
     saved = JSON.parse(options.body);
-    return fail ? new Response(JSON.stringify({ code: 'test_storage' }), { status: 503, headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 201 });
+    return failureCode ? new Response(JSON.stringify({ code: failureCode }), { status: failureCode === '23505' ? 409 : 503, headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 201 });
   });
   t.mock.method(console, 'error', () => {});
   try {
@@ -102,11 +102,42 @@ test('сохраняет почту, согласие и все ответы; с
     assert.equal(saved.email, 'person@example.com');
     assert.equal(saved.survey_version, SURVEY_VERSION);
     assert.ok(Number.isFinite(Date.parse(saved.consent_at)));
-    fail = true;
+    failureCode = '23505';
+    res = response();
+    await handler(req, res);
+    assert.equal(res.code, 409);
+    assert.equal(res.data.error, 'already_submitted');
+    assert.equal(res.data.ok, undefined);
+    failureCode = 'test_storage';
     res = response();
     await handler(req, res);
     assert.equal(res.code, 503);
     assert.equal(res.data.ok, undefined);
+  } finally {
+    for (const [name, value] of [['SUPABASE_URL', previous.url], ['SUPABASE_SERVICE_ROLE_KEY', previous.key]]) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});
+
+test('общая сеть допускает 300 анкет в час, затем срабатывает защита', async t => {
+  const previous = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY };
+  process.env.SUPABASE_URL = 'https://survey.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'survey-test-key';
+  let inserted = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    // Для проверки настоящего запасного счётчика RPC недоступен.
+    if (new URL(url).pathname.includes('/rpc/')) return new Response('{}', { status: 503 });
+    inserted++;
+    return new Response(null, { status: 201 });
+  });
+  try {
+    for (let i = 0; i < 301; i++) {
+      const res = response();
+      await handler({ method: 'POST', headers: { host: 'nexa-link.ru', 'x-forwarded-for': '192.0.2.200' }, body: { surveyVersion: SURVEY_VERSION, answers: valid, email: `person${i}@example.com`, privacyAccepted: true } }, res);
+      assert.equal(res.code, i < 300 ? 200 : 429);
+    }
+    assert.equal(inserted, 300);
   } finally {
     for (const [name, value] of [['SUPABASE_URL', previous.url], ['SUPABASE_SERVICE_ROLE_KEY', previous.key]]) {
       if (value === undefined) delete process.env[name]; else process.env[name] = value;

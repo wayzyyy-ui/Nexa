@@ -187,7 +187,7 @@ form.addEventListener('submit', async event => {
       body: JSON.stringify({ surveyVersion: SURVEY_VERSION, website: data.get('website'), email: email.value, privacyAccepted: consent.checked, answers }),
       signal: AbortSignal.timeout(20000),
     });
-    if (!response.ok) throw new Error(response.status === 429 ? 'Слишком много попыток. Попробуйте позже.' : 'Не удалось сохранить ответы. Попробуйте ещё раз.');
+    if (!response.ok) throw new Error(response.status === 409 ? 'С этой почтой вы уже прошли опрос. Повторная отправка не нужна.' : response.status === 429 ? 'Слишком много попыток. Попробуйте позже.' : 'Не удалось сохранить ответы. Попробуйте ещё раз.');
     const result = await response.json();
     if (result.ok !== true) throw new Error('Не удалось подтвердить сохранение. Попробуйте ещё раз.');
     completed = true;

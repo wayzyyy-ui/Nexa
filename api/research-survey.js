@@ -48,10 +48,12 @@ export default async function handler(req, res) {
   if (!answers) return res.status(400).json({ error: 'answers' });
   const email = validateEmail(body.email);
   if (!email || body.privacyAccepted !== true) return res.status(400).json({ error: 'contact' });
-  const who = clientKey(req);
-  if (!(await allow([[`survey:${who}`, 3, 86400], ['survey:all', 500, 86400]]))) return res.status(429).json({ error: 'limit' });
   if (!sb) return res.status(503).json({ error: 'not_configured' });
+  const who = clientKey(req);
+  // Общий Wi-Fi не должен мешать группе пройти опрос. Новые ключи не наследуют старый лимит.
+  if (!(await allow([[`survey:submit:v2:${who}`, 300, 3600], ['survey:submit:v2:all', 10000, 86400]]))) return res.status(429).json({ error: 'limit' });
   const { error } = await sb.from('research_survey').insert({ answers, email, survey_version: SURVEY_VERSION, consent_at: new Date().toISOString() });
+  if (error?.code === '23505') return res.status(409).json({ error: 'already_submitted' });
   if (error) { console.error('research-survey', error.code || 'db'); return res.status(503).json({ error: 'storage' }); }
   return res.status(200).json({ ok: true });
 }
