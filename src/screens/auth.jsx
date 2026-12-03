@@ -448,7 +448,7 @@ export function AuthPanel({ onEscape, variant, initialStep = "email" }) {
    Esc / «Назад» Android на шаге 2 — к шагу 1, на шаге 1 приложение сворачивается.
    Показывается, только если аккаунты доступны (есть настройки Supabase) */
 // onAbout — «О системе»: что такое NEXA, до входа (экран открывает NexaApp поверх экрана входа)
-export function AuthGate({ onAbout }) {
+export function AuthGate({ onAbout, onAccounts }) {
   const [step, setStep] = useState(null); // null — приветствие; "email" | "qr" — вход
   // Идёт вход через Яндекс / Telegram (вернулись со страницы входа) — сразу показываем шаг входа с его состоянием
   const ext = useExtAuth();
@@ -487,6 +487,7 @@ export function AuthGate({ onAbout }) {
                 {Icon.qr({ c: C.gateText, s: 30 })}
               </button>
             </div>
+            {onAccounts && <button type="button" className="nx-gate-about-btn" onClick={onAccounts}>Сохранённые аккаунты</button>}
             {onAbout && <button type="button" className="nx-gate-about-btn" onClick={onAbout}>Что такое NEXA — о системе</button>}
             {/* Политика — обычная страница сайта; в приложениях открывается во внешнем браузере */}
             <a className="nx-gate-about-btn" href={`${API_BASE}/privacy.html`} target="_blank" rel="noopener noreferrer" style={{ marginTop: 0 }}>Политика конфиденциальности</a>

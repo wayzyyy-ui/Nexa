@@ -27,6 +27,12 @@ export const supabase = url && key ? createClient(url, key, { global: { fetch: s
 // Можно ли вообще входить в аккаунт
 export const authAvailable = !!supabase;
 
+// Проверка второго входа не должна сбрасывать текущий, если его ключ уже отозван.
+export const isolatedAuthClient = () => url && key ? createClient(url, key, {
+  global: { fetch: supabaseFetch },
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "nexa-account-check" },
+}) : null;
+
 /* Заголовок с ключом входа для своих серверных функций (ассистент — api/chat.js). Не вошли или
    Supabase не настроен — пусто. getSession берёт сессию из хранилища и сам продлевает истёкшую */
 export async function authHeaders() {

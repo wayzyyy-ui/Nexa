@@ -3,9 +3,12 @@
 import { C, PHONE_MQ, DESKTOP_MQ } from "./theme.js";
 import { LEAVE_MS } from "../lib/hooks.js";
 import { MOBILE_HOME_CSS } from "./mobileHomeStyles.js";
+import { ACCOUNT_CSS } from "./accountStyles.js";
 import { DESKTOP_HOME_CSS } from "./desktopHomeStyles.js";
 import { DIRECT_TRANSFER_CSS } from "./directTransferStyles.js";
 import { TODAY_CSS } from "./todayStyles.js";
+import { PAIRING_CSS } from "./pairingStyles.js";
+import { FRIENDS_CSS } from "./friendsStyles.js";
 
 export const APP_CSS = `
         /* Отступы под вырез камеры и системную полосу (safe area).
@@ -1194,6 +1197,21 @@ export const APP_CSS = `
     @media (prefers-reduced-motion: reduce) { .nx-note-scrim { animation: none !important; } }
   }
   body.kb-open .nx-notepad-fab { display: none !important; }
+  @media ${PHONE_MQ} {
+    html:has(.nx-notepad), body:has(.nx-notepad) { overflow: hidden !important; height: 100%; min-height: 0; }
+    .ng-main-content:has(.nx-notepad) { padding-bottom: 0 !important; }
+    .ng-screen.nx-notepad {
+      height: calc(100dvh - var(--sat) - var(--sab) - 88px);
+      padding: 16px 16px 0 !important; display: flex; flex-direction: column; min-height: 0;
+    }
+    .nx-notepad > :not(.nx-notepad-scroll) { flex-shrink: 0; }
+    .nx-notepad-back { padding-top: 4px; }
+    .nx-notepad .nx-notepad-head { margin: 16px 0 !important; }
+    .nx-notepad-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+    .nx-notepad .nx-notepad-list { padding-bottom: 76px; }
+    .nx-notepad .nx-notepad-search { width: 100%; }
+  }
+  @media ${DESKTOP_MQ} { .nx-notepad-card-title { font-size: max(20px, calc(26 * var(--mk))) !important; } }
   /* «Продолжить здесь?» на телефоне — над нижней панелью (68 px + системная полоса) */
   @media ${PHONE_MQ} { .nx-cont-offer { bottom: calc(76px + var(--sab) + 12px) !important; } body.kb-open .nx-cont-offer { bottom: 12px !important; } }
   /* ─── Экран первого запуска (AuthGate, макет 2026-10) ───────────────────
@@ -2499,8 +2517,8 @@ export const APP_CSS = `
           .nx-chips {
             flex-wrap: nowrap !important; justify-content: flex-start !important; overflow-x: auto; gap: 6px !important;
             width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; box-sizing: border-box;
-            -webkit-mask-image: linear-gradient(90deg, black 82%, transparent);
-            mask-image: linear-gradient(90deg, black 82%, transparent);
+            -webkit-mask-image: linear-gradient(90deg, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
+            mask-image: linear-gradient(90deg, transparent, black var(--fade-left, 0px), black calc(100% - var(--fade-right, 0px)), transparent);
           }
           .nx-chips button { padding: 6px 11px !important; font-size: 12px !important; gap: 5px !important; }
           .ng-input-field { font-size: 16px !important; }
@@ -2523,7 +2541,10 @@ export const APP_CSS = `
 }
         
 ${MOBILE_HOME_CSS}
+${ACCOUNT_CSS}
 ${DESKTOP_HOME_CSS}
 ${DIRECT_TRANSFER_CSS}
 ${TODAY_CSS}
+${PAIRING_CSS}
+${FRIENDS_CSS}
 `;

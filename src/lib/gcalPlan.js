@@ -8,6 +8,7 @@ export const GCAL_POLL_MS = 3000;
 export const GCAL_PARAM = "gcal";               // сайт вернулся от Google: /?gcal=ok
 
 export const GCAL_FAIL = {
+  auth: "Не удалось подтвердить вход. Войдите в аккаунт NEXA ещё раз.",
   denied: "Без доступа к календарю подключить его не получится.",
   expired: "Время подключения вышло. Попробуйте ещё раз.",
   upstream: "Google сейчас не отвечает. Попробуйте позже.",

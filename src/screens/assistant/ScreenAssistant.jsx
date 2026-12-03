@@ -8,6 +8,7 @@ import { liveAbort, useLiveChatId, isPartial, live, setLiveAbort, liveSet, STREA
 import { btnReset } from "../../ui/base.jsx";
 import { authHeaders } from "../../lib/supabase.js";
 import { QuickPanel } from "../../ui/QuickPanel.jsx";
+import { ScrollFade } from "../../ui/ScrollFade.jsx";
 import { ChatHistory, assistantSuggestions } from "./ChatHistory.jsx";
 import { flushSync } from "react-dom";
 import { API_CHAT_URL, haptic } from "../../native.js";
@@ -1061,7 +1062,7 @@ useEffect(() => {
             </div>
             {/* Подсказки-команды: нажатие отправляет текст как сообщение.
                 На телефоне листаются вбок */}
-            <div className="nx-chips nx-no-scrollbar nx-stagger" style={{
+            <ScrollFade className="nx-chips nx-no-scrollbar nx-stagger" style={{
               position: "relative", display: att ? "none" : "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, maxWidth: 820,
             }}>
               {assistantSuggestions().map((sg) => (
@@ -1073,7 +1074,7 @@ useEffect(() => {
                   {sg.icon({ c: C.mint, s: 14 })} {sg.text}
                 </button>
               ))}
-            </div>
+            </ScrollFade>
           </div>
         ) : (
           <>

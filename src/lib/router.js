@@ -22,11 +22,11 @@ import { isDesktop } from "./platform.js";
 // Приложение (Android и ПК) всегда начинает с Главной: прямых ссылок и перезагрузок у него нет
 const isNative = Capacitor.isNativePlatform() || isDesktop;
 
-export const TAB_PATHS = { home: "/", today: "/today", assistant: "/assistant", media: "/media", files: "/files", settings: "/settings" };
+export const TAB_PATHS = { home: "/", today: "/today", assistant: "/assistant", media: "/media", files: "/files", friends: "/friends", settings: "/settings" };
 export const SUB_PATHS = { activity: "/activity", about: "/about", security: "/security", devices: "/devices", notes: "/notes" };
 // Под каким разделом открывается экран поверх (прямая ссылка, перезагрузка): заметки — из «Сегодня»
 const SUB_TAB = { notes: "today" };
-const TITLES = { home: "NEXA", today: "Сегодня", assistant: "AI-Ассистент", media: "Медиа", files: "Файлы", settings: "Настройки",
+const TITLES = { home: "NEXA", today: "Сегодня", assistant: "AI-Ассистент", media: "Медиа", files: "Файлы", friends: "Друзья", settings: "Настройки",
   activity: "Активность", about: "О системе", security: "Безопасность", devices: "Все устройства", notes: "Заметки" };
 
 export const HOME = { tab: "home", sub: null, dev: null };

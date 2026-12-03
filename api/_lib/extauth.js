@@ -67,7 +67,8 @@ export function admin() {
 // Кто вошёл: ключ входа из заголовка Authorization
 export async function userFrom(req, sb) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!token || token.length > 4096) return null;
+  // В JWT входит маленькое фото профиля (до 9000 знаков), поэтому 4 КБ мало.
+  if (!token || token.length > 32768) return null;
   const { data, error } = await sb.auth.getUser(token);
   return error ? null : data?.user || null;
 }

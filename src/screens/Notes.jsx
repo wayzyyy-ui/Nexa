@@ -235,7 +235,7 @@ ${n.text || ""}`)), [t9Sig]); // eslint-disable-line react-hooks/exhaustive-deps
     <div ref={screenRef} className="ng-screen nx-notepad" style={phone ? { padding: "28px 40px 40px", textAlign: "left" } : { textAlign: "left" }}>
       {phone ? (
         <>
-          <BackCrumb onClick={onBack}>Сегодня</BackCrumb>
+          <div className="nx-notepad-back"><BackCrumb onClick={onBack}>Сегодня</BackCrumb></div>
           <div className="nx-notepad-head" style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap", margin: "24px 0 20px" }}>
             <div className="ng-display nx-page-title" style={{ fontSize: T.fs.page, fontWeight: 500, lineHeight: 1.1, flex: "1 1 auto" }}>Заметки</div>
           </div>
@@ -288,7 +288,7 @@ ${n.text || ""}`)), [t9Sig]); // eslint-disable-line react-hooks/exhaustive-deps
             }}>{empty ? "Здесь откроется заметка" : "Выберите заметку слева или создайте новую"}</div>
           )}
         </div>
-      ) : (<>
+      ) : (<div className="nx-notepad-scroll nx-scroll">
       {/* Телефон: фильтры, список (редактор — поверх всего, см. ниже) */}
       {!empty && (tags.length > 0 || archivedCount > 0) && filters}
 
@@ -313,7 +313,7 @@ ${n.text || ""}`)), [t9Sig]); // eslint-disable-line react-hooks/exhaustive-deps
           </div>
         </div>
       )}
-      </>)}
+      </div>)}
       {/* Телефон: создать — круглая кнопка над нижней панелью (заголовок не тесним, панель не трогаем) */}
       {/* В body, а не внутри экрана: у экрана при открытии анимация со сдвигом — «закреплённая»
           кнопка ехала бы вместе с ним и на миг оказывалась выше своего места */}
@@ -363,10 +363,10 @@ function NoteCard({ note, active, archived, onOpen, onPin, onArchive, onDelete, 
       <button type="button" onClick={onOpen} className="nx-notepad-open" style={{ ...btnReset, display: "block", width: "100%", textAlign: "left", padding: `16px 56px ${tags.length ? 8 : 16}px 20px`, boxSizing: "border-box" }}>
         <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           {note.pinned && !archived && <span aria-label="Закреплена" title="Закреплена" style={{ display: "flex", flexShrink: 0 }}>{Icon.pin({ c: C.mint, s: 14 })}</span>}
-          <span style={{ fontFamily: fontDisplay, fontSize: 16, fontWeight: 500, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{noteTitle(note)}</span>
+          <span className="nx-notepad-card-title" style={{ fontFamily: fontDisplay, fontSize: 18, fontWeight: 500, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{noteTitle(note)}</span>
         </span>
-        {preview && <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 13, color: C.muted, lineHeight: 1.45, marginTop: 6 }}>{preview}</span>}
-        <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 12, color: C.mutedSoft, marginTop: 8 }}>
+        {preview && <span style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: 15, color: C.muted, lineHeight: 1.45, marginTop: 6 }}>{preview}</span>}
+        <span style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 14, color: C.mutedSoft, marginTop: 10 }}>
           <span>Изменено {noteWhen(note.updatedAt)}</span>
           {(note.images || []).length > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{Icon.image({ c: C.mutedSoft, s: 12 })} {note.images.length}</span>}
           {check.total > 0 && <span style={{ color: check.done === check.total ? C.green : C.mutedSoft }}>☑ {check.done} из {check.total}</span>}

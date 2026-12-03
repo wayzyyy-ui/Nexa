@@ -14,6 +14,7 @@ export const NAV = [
   { id: "today", label: "Сегодня", icon: Icon.calendar },
   { id: "media", label: "Медиа", icon: Icon.image },
   { id: "files", label: "Файлы", icon: Icon.folder },
+  { id: "friends", label: "Друзья", icon: Icon.friends },
   { id: "assistant", label: "Ассистент", icon: Icon.sparkle },
   { id: "settings", label: "Настройки", icon: Icon.gear },
 ];
@@ -139,6 +140,7 @@ export function MobileTabBar({ active, onChange }) {
 /* Значки бокового меню (компьютер) — из макета NEXA, рамка 56×56.
    Рисуются тонкой линией цвета текста; у активного раздела — тёмные на мятном */
 export const NAV_ICON_PATHS = {
+  friends: ["M22 24a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z", "M39 25a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z", "M10 44v-6a12 12 0 0 1 24 0v6", "M37 30a10 10 0 0 1 10 10v4"],
   home: ["M45.69 25.92 31.14 14.42a5.6 5.6 0 0 0-6.78 0L9.73 26.02", "M13.75 34.78v5.26a3.64 3.64 0 0 0 3.64 3.64h20.64a3.64 3.64 0 0 0 3.64-3.64v-5.26", "M22.8 39.23v-8.3a4.91 4.91 0 0 1 9.82 0v8.3"],
   // «Сегодня» — календарь (макет 2026-10-27; раньше был лист со строками)
   today: ["M18 15.5h20a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4v-19a4 4 0 0 1 4-4Z", "M14 23.5h28", "M21 12.5v6", "M35 12.5v6"],
@@ -164,9 +166,9 @@ export const NavIcon = ({ id, c, s = 48, w = 1.4 }) => (
 const SIDE_MIN_KEY = "nexa-side-min";
 // Свёрнуто ли — до первого кадра (иначе меню на миг рисовалось бы широким)
 try { if (typeof document !== "undefined" && localStorage.getItem(SIDE_MIN_KEY) === "1") document.documentElement.classList.add("nx-side-min"); } catch { /* хранилище недоступно — меню широкое */ }
-const SIDE_MAIN = ["home", "today", "media", "files", "assistant"];
+const SIDE_MAIN = ["home", "today", "media", "files", "friends", "assistant"];
 // devices, onOpenDevice, onAddDevice — блок «Устройства» в панели; onAbout — строка «О системе» внизу
-export function Sidebar({ active, onChange, devices = [], onOpenDevice, onAddDevice, onAbout }) {
+export function Sidebar({ active, onChange, devices = [], onOpenDevice, onAddDevice, onAbout, friends, onFriend, onAccount }) {
   const [min, setMin] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("nx-side-min"));
   const toggleMin = () => {
     const next = !min;
@@ -240,6 +242,10 @@ export function Sidebar({ active, onChange, devices = [], onOpenDevice, onAddDev
         </div>
       )}
       <div className="nx-side-fill" />
+      {friends?.rows.some((r) => r.status === "accepted") && <div className="nx-side-devs nx-side-friends"><div className="nx-side-sec">Друзья</div><div className="nx-side-devs-list nx-scroll">
+        {friends.rows.filter((r) => r.status === "accepted").map((r) => { const id = r.requester === friends.uid ? r.recipient : r.requester; return <button className="nx-side-dev" key={r.id} onClick={() => onFriend(id)}>{Icon.friends({ c: C.mint, s: 18 })}<span className="nx-side-dev-name">{friends.people[id]?.name || "Друг"}</span></button>; })}
+      </div></div>}
+      {onAccount && <button className="nx-side-item" onClick={onAccount} aria-label="Аккаунты · выход" title={min ? "Аккаунты · выход" : undefined}>{Icon.user({ c: C.text, s: 18 })}<span className="nx-side-label">Аккаунты · выход</span></button>}
       <div className="nx-side-line" />
       {item("settings")}
       {onAbout && (

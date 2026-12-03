@@ -1,6 +1,8 @@
 package ru.nexalink.app;
 
 import android.content.Intent;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -8,7 +10,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 
-import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -17,6 +18,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -30,7 +33,7 @@ import java.security.MessageDigest;
  *   Только https. cancel() — оборвать загрузку.
  * canInstall() — есть ли у NEXA право ставить приложения (Android 8+: «Установка неизвестных приложений»).
  * openInstallSettings() — открыть этот экран настроек для NEXA.
- * install() — открыть системный установщик (FileProvider). Тихой установки нет:
+ * install() — открыть системный установщик (PackageInstaller). Тихой установки нет:
  *   Android всегда показывает своё окно «Установить?».
  * signer() — SHA-256 сертификата, которым подписано установленное приложение:
  *   обновление встанет поверх, только если новый APK подписан тем же ключом.
@@ -170,14 +173,28 @@ public class NexaUpdatePlugin extends Plugin {
     public void install(PluginCall call) {
         File f = apkFile();
         if (!f.exists()) { call.reject("Файл обновления не найден — скачайте заново", "missing"); return; }
+        PackageInstaller installer = getContext().getPackageManager().getPackageInstaller();
+        int sessionId = -1;
         try {
-            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
-            Intent i = new Intent(Intent.ACTION_VIEW);
-            i.setDataAndType(uri, "application/vnd.android.package-archive");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(i);
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(getContext().getPackageName());
+            params.setSize(f.length());
+            sessionId = installer.createSession(params);
+            try (PackageInstaller.Session session = installer.openSession(sessionId)) {
+                try (FileInputStream input = new FileInputStream(f); OutputStream output = session.openWrite("base.apk", 0, f.length())) {
+                    byte[] buffer = new byte[65536]; int size;
+                    while ((size = input.read(buffer)) != -1) output.write(buffer, 0, size);
+                    session.fsync(output);
+                }
+                Intent result = new Intent(getContext(), UpdateInstallReceiver.class).setAction("ru.nexalink.app.UPDATE_RESULT");
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags |= PendingIntent.FLAG_MUTABLE;
+                PendingIntent callback = PendingIntent.getBroadcast(getContext(), sessionId, result, flags);
+                session.commit(callback.getIntentSender());
+            }
             call.resolve();
         } catch (Exception e) {
+            if (sessionId >= 0) try { installer.abandonSession(sessionId); } catch (Exception ignored) { }
             call.reject("Не получилось открыть установщик Android", "install");
         }
     }

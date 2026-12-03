@@ -87,6 +87,10 @@ import { ContinueDialog, ContinueOffer } from "./ui/continuity.jsx";
 import { CONT_TTL_MS, CONT_ACK_MS, CONT_CONNECT_MS, CONT_FAIL, contDone, contWhat, contFresh } from "./lib/continuity.js";
 import { ActivityBlock, ScreenActivity } from "./screens/Activity.jsx";
 import { ScreenToday } from "./screens/Today.jsx";
+import { ScreenFriends } from "./screens/Friends.jsx";
+import { AccountMenu } from "./ui/AccountMenu.jsx";
+import { useFriends } from "./lib/friends.js";
+import { profileName } from "./lib/profile.js";
 import { FileThumb } from "./ui/files.jsx";
 import { FileViewer, openFileContent, RECEIVED_MS, TransferMenu, FoldFlight } from "./ui/FileViewer.jsx";
 import { ScreenMedia } from "./screens/Media.jsx";
@@ -148,6 +152,10 @@ export default function NexaApp() {
 
   // Аккаунт: кто вошёл (Supabase), выбран ли гостевой режим, открыто ли окно входа
   const auth = useAuth();
+  const friends = useFriends(auth.user);
+  const [friendQuery, setFriendQuery] = useState("");
+  const [friendRecipient, setFriendRecipient] = useState(null);
+  const [accountMenu, setAccountMenu] = useState(false);
   /* Демо-режима нет: и у гостя, и у аккаунта — только настоящее (свои файлы,
      подключённые устройства). У аккаунта своё хранилище в браузере — ключи с id
      пользователя (nexa-devices@…), у гостя — без суффикса */
@@ -1528,14 +1536,6 @@ export default function NexaApp() {
     if (ok === "blocked") showToast({ title: "Такой файл NEXA не открывает", text: "Это может быть программа — откройте «Файлы» и сохраните его, если доверяете" });
   };
 
-  /* ── «Где устройство?» ──
-     Спрашиваем по каналу (locate.request), отвечает само устройство (locate.reply),
-     если на нём это разрешено (nexa-locate@<id>, по умолчанию выключено).
-     Приложению на телефоне — ещё и push (api/push.js, action "locate"): ответит, даже если NEXA там
-     закрыта и экран выключен (NexaLocator.java; нужно «разрешать всегда»). Ответ push забираем
-     опросом сервера раз в LOCATE_POLL_MS; что пришло раньше (канал или сервер) — то и показываем.
-     Координаты только в памяти этого экрана — не в облаке и не в истории (на сервере ответ
-     удаляется, как только мы его забрали) */
   const [locateState, setLocateState] = useState({}); // device_id → { state, lat, lon, acc, at, id, push }
   const locateTimers = useRef({});
   const locateStateRef = useRef(locateState); locateStateRef.current = locateState;
@@ -1670,12 +1670,6 @@ export default function NexaApp() {
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
     );
   };
-  // Включили в Настройках: сразу спрашиваем разрешение системы, чтобы потом не ждать
-  /* Включить «Показывать, где это устройство». Раньше переключатель ждал, пока телефон найдёт
-     место (до 10–15 с после «Разрешить»). Теперь включается сразу: место здесь не нужно — его
-     определяют только по запросу «Где устройство?». Запрос места остаётся лишь для того, чтобы
-     Android / браузер спросили разрешение; отказали — переключатель возвращаем. Долго не
-     находится место (нет спутников, помещение) — это не отказ, оставляем включённым */
   const toggleLocateAllow = () => {
     if (locateAllow.allow) { setLocateAllow({ allow: false }); return; }
     if (!navigator.geolocation) { showToast({ title: "Геолокация недоступна", text: "Это устройство не умеет определять место" }); return; }
@@ -1768,6 +1762,7 @@ export default function NexaApp() {
     try {
       await gcalDisconnect(); // отозвать доступ к календарю; не вышло — ключ сотрётся вместе с аккаунтом
       await deleteAllMine(uid);
+      await friends.refresh();
     } catch (e) {
       return navigator.onLine === false || /fetch|network/i.test(String(e?.message))
         ? "Нет связи — удалить не получилось. Попробуйте, когда появится интернет."
@@ -1890,9 +1885,9 @@ export default function NexaApp() {
   useSmoothScroll(tab !== "assistant");
 
   // Переход по меню закрывает и экран устройства
-  const goTab = (t) => { filesBackRef.current = null; setFilesFilter(null); setFilesDevice(null); setOpenDeviceId(null); setActivityOpen(false); setAboutOpen(false); setSecurityOpen(false); setDevicesOpen(false); setNotesOpen(false); setTab(t); };
+  const goTab = (t) => { if (pairOpen) closePair(); filesBackRef.current = null; setFilesFilter(null); setFilesDevice(null); setOpenDeviceId(null); setActivityOpen(false); setAboutOpen(false); setSecurityOpen(false); setDevicesOpen(false); setNotesOpen(false); setTab(t); };
   // «Подробнее о системе» — с любого экрана (ассистент — через Главную, как «Активность»)
-  const openAbout = () => { if (tab === "assistant") setTab("home"); setOpenDeviceId(null); setActivityOpen(false); setSecurityOpen(false); setAboutOpen(true); };
+  const openAbout = () => { if (pairOpen) closePair(); if (tab === "assistant") setTab("home"); setOpenDeviceId(null); setActivityOpen(false); setSecurityOpen(false); setAboutOpen(true); };
   // Центр безопасности открывается из Настроек поверх раздела (как «О системе»)
   // «Поиск этого устройства» — в центре безопасности (раньше был отдельной группой в Настройках)
   const bgRow = isNative && locateAllow.allow && locateBg;
@@ -1981,7 +1976,7 @@ export default function NexaApp() {
     return a >= 0 && b >= 0 && a !== b ? (b > a ? "next" : "prev") : null;
   };
   const navTo = (t) => {
-    if (t === tab && !openDeviceId && !activityOpen && !aboutOpen && !securityOpen && !devicesOpen && !notesOpen) return;
+    if (t === tab && !pairOpen && !openDeviceId && !activityOpen && !aboutOpen && !securityOpen && !devicesOpen && !notesOpen) return;
     navTransition(navDir(t), () => goTab(t));
   };
   // Ctrl+← / Ctrl+→ — соседний раздел бокового меню (компьютер: сайт и приложение для ПК).
@@ -2230,6 +2225,7 @@ export default function NexaApp() {
   }, []);
   // Открыть экран устройства. С «Ассистента» (там своя раскладка) — через Главную
   const showDevice = (id) => {
+    if (pairOpen) closePair();
     if (tab === "assistant") setTab("home");
     setOpenDeviceId(id);
   };
@@ -3095,12 +3091,14 @@ export default function NexaApp() {
             activityBlock={uid ? <ActivityBlock items={activity} onOpen={() => { setActivityOpen(true); setOpenDeviceId(null); }} /> : null}
             activity={uid ? activity : null}
             onClip={() => openSettings("device", "nx-clip-settings")}
+            onUploadFiles={() => uploadInputRef.current?.click()}
             onActivity={() => { setActivityOpen(true); setOpenDeviceId(null); }}
             findState={findState}
             onFind={findDevice}
           />
         )}
-        {t === "today" && <ScreenToday schedule={scheduleView} onAddItem={addScheduleItem} onUpdateItem={updateScheduleItem} onRemoveItem={removeScheduleItem} onNotes={() => openNotes()} notesCount={userNotes.filter((n) => !n.archived).length} />}
+        {t === "today" && <ScreenToday schedule={scheduleView} onAddItem={addScheduleItem} onUpdateItem={updateScheduleItem} onRemoveItem={removeScheduleItem} onNotes={() => openNotes()} onCreateNote={(text) => notesApi.save(newId(), { text })} notesCount={userNotes.filter((n) => !n.archived).length} friends={friends} onFriends={(query) => { setFriendQuery(query); navTo("friends"); }} />}
+        {t === "friends" && <ScreenFriends key={`${uid}:${friendRecipient || "all"}`} friends={friends} initialQuery={friendQuery} name={profileName(auth.user)} files={files} onFiles={() => navTo("files")} onUploadFiles={(picked) => addFiles(picked, null)} initialRecipient={friendRecipient} />}
         {t === "media" && <ScreenMedia files={files} uid={uid} onOpenFile={setOpenFile} onOpenCategory={openCategory} onTransfer={openTransfer} onAddFiles={(list) => addFiles(list, null)} onToast={showToast} />}
         {t === "files" && (
           <ScreenFiles
@@ -3241,7 +3239,7 @@ export default function NexaApp() {
       {/* Фон из макета 2026-10 — на Главной, «Сегодня», «Медиа», «Файлах» и под меню у ассистента */}
       {/* Общий фон-градиент: разделы и экраны поверх них («Активность», «О системе», безопасность) */}
       {/* С 2026-10-27 и на экране устройства и «Все устройства» (просьба автора — там был старый тёмный фон с линиями) */}
-      {(openDevice || devicesOpen || ["home", "today", "media", "files", "assistant", "settings"].includes(tab) || aboutOpen || activityOpen || securityOpen) && <div className="nx-home-glow" aria-hidden="true" />}
+      {(openDevice || devicesOpen || ["home", "today", "media", "files", "friends", "assistant", "settings"].includes(tab) || aboutOpen || activityOpen || securityOpen) && <div className="nx-home-glow" aria-hidden="true" />}
       {/* Версия приложения запрещена — поверх всего экран «Обновите» */}
       {appUpdate?.required && <ForceUpdateScreen update={appUpdate} />}
       {/* Приложение: «потяните, чтобы обновить» */}
@@ -3255,7 +3253,7 @@ export default function NexaApp() {
       {syncOpen && <SyncDetails online={online} uid={uid} syncState={syncState} uploads={uploads} trash={uid ? trashCount(uid) : 0}
         onRetry={retrySync} onUploadAction={uploadAction} onLogin={() => { setSyncOpen(false); setAuthOpen(true); }} onClose={() => setSyncOpen(false)} />}
       {/* Экран входа: без аккаунта в NEXA не попасть */}
-      {showGate && <AuthGate onAbout={() => setGateAbout(true)} />}
+      {showGate && <AuthGate onAbout={() => setGateAbout(true)} onAccounts={() => setAccountMenu(true)} />}
       {showGate && gateAbout && <GateAbout onBack={() => setGateAbout(false)} installed={installedVersion} />}
       {authOpen && !auth.user && <AuthModal onClose={() => { setAuthOpen(false); setPendingPair(null); setPendingLogin(null); }}
         hint={pendingPair ? "Войдите той же почтой, что и на другом устройстве, — потом подключим это устройство"
@@ -3272,8 +3270,9 @@ export default function NexaApp() {
       {locked && <LockOverlay from={locked.from} onUnlock={unlockSelf} />}
       <HomeWelcome key={welcomeScope} ready={welcomeReady && welcome.ready} welcome={welcome} miniCollect={miniCollect} />
       {finding && <FindOverlay from={finding.from} onFound={() => stopFinding(true)} onTimeout={() => stopFinding(false)} />}
-      <Sidebar active={tab} onChange={navTo} devices={devices} onOpenDevice={showDevice} onAddDevice={onAddDevice} onAbout={openAbout} />
-          <MobileTabBar active={tab} onChange={navTo} />
+      {accountMenu && <AccountMenu user={auth.user} onClose={() => setAccountMenu(false)} onSettings={() => { setAccountMenu(false); navTo("settings"); }} />}
+      <Sidebar active={tab} onChange={(t) => { if (t === "friends") setFriendRecipient(null); navTo(t); }} devices={devices} onOpenDevice={showDevice} onAddDevice={onAddDevice} onAbout={openAbout} friends={friends} onFriend={(id) => { setFriendRecipient(id); navTo("friends"); }} onAccount={() => setAccountMenu(true)} />
+          <MobileTabBar active={tab} onChange={(t) => t === "settings" ? setAccountMenu(true) : navTo(t)} />
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, position: "relative" }}>
         {/* Одна и та же строка на всех разделах (и у ассистента): место и порядок кнопок не меняются */}
@@ -3291,7 +3290,7 @@ export default function NexaApp() {
             <QuickBtn />
             <span className="nx-top-search-icon"><IconBtn icon={Icon.search} onClick={() => openSearch()} label="Поиск" /></span>
             {/* Своё фото в профиле — оно вместо значка человека */}
-            <IconBtn icon={profileAvatar(auth.user) ? (p) => <Avatar user={auth.user} size={p.s + 8} /> : Icon.user} onClick={() => navTo("settings")} label="Настройки" className="nx-tb-user" />
+            <IconBtn icon={profileAvatar(auth.user) ? (p) => <Avatar user={auth.user} size={p.s + 8} /> : Icon.user} onClick={() => setAccountMenu(true)} label="Аккаунты" className="nx-tb-user" />
             </div>
           </TopBar>
 

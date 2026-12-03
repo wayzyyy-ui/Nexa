@@ -6,6 +6,7 @@ import { API_BASE } from "../native.js";
 import { PLATFORM } from "./platform.js";
 import { openExternal } from "./desktop.js";
 import { supabase } from "./supabase.js";
+import { calendarRequest } from "./gcalRequest.js";
 import { GCAL_FAIL, GCAL_PARAM, GCAL_POLL_MS, GCAL_REFRESH_MS, GCAL_RETURN_MS, GCAL_WAIT_MS, readCache } from "./gcalPlan.js";
 
 const URL_API = `${API_BASE}/api/calendar-google`;
@@ -28,16 +29,7 @@ const writeCache = () => {
 };
 
 async function call(body) {
-  const token = (await supabase?.auth.getSession())?.data.session?.access_token;
-  if (!token) return { code: 401, data: {} };
-  const res = await fetch(URL_API, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(body),
-  });
-  let data = {};
-  try { data = await res.json(); } catch {}
-  return { code: res.status, data };
+  return calendarRequest(supabase?.auth, URL_API, body);
 }
 
 function stopWaiting() { clearInterval(pollTimer); pollTimer = null; }
@@ -67,9 +59,11 @@ export async function gcalRefresh() {
 /* Подключить: сайт уходит на страницу Google в этой же вкладке, приложения открывают
    внешний браузер и ждут — раз в 3 с и сразу при возврате в NEXA */
 export async function gcalConnect() {
+  const uid = uidNow;
   set({ phase: "starting", text: null });
   try {
     const { code, data } = await call({ action: "start", client: PLATFORM });
+    if (uid !== uidNow) return;
     if (code !== 200 || typeof data.url !== "string") {
       set({ phase: "idle", text: GCAL_FAIL[data.reason] || data.error || GCAL_FAIL.server });
       return;

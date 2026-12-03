@@ -22,6 +22,9 @@ test("адреса разделов и экранов", () => {
   assert.deepEqual(screenFromPath("/"), HOME);
   assert.deepEqual(screenFromPath("/files"), T("files"));
   assert.deepEqual(screenFromPath("/files/"), T("files"));
+  assert.deepEqual(screenFromPath("/friends"), T("friends"));
+  assert.equal(pathOf(T("friends")), "/friends");
+  assert.equal(titleOf(T("friends")), "Друзья · NEXA");
   assert.deepEqual(screenFromPath("/about"), { tab: "home", sub: "about", dev: null });
   assert.deepEqual(screenFromPath("/device/3f2a-11"), { tab: "home", sub: null, dev: "3f2a-11" });
   assert.equal(screenFromPath("/nope"), null);

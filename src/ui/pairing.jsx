@@ -1,6 +1,8 @@
 // Окно «Добавить устройство»: код и QR, ввод кода, статус подключения
 import { useState, useEffect, useRef } from "react";
-import { C, fontDisplay } from "./theme.js";
+import { C, fontDisplay, PHONE_MQ } from "./theme.js";
+import { useMediaQuery } from "../lib/hooks.js";
+import { PairConnection } from "./PairConnection.jsx";
 import { Icon } from "./icons.jsx";
 import { mmss } from "../lib/format.js";
 import { pairUrl, PAIR_TTL_MS } from "../lib/pairing.js";
@@ -11,6 +13,7 @@ import { BtEntry } from "./bluetooth.jsx";
    session — { code, expiresAt, used, lockedUntil } (живёт в NexaApp) */
 // onClaim — ввели код с другого экрана; onScan — сканировать QR (только в приложении)
 export function PairModal({ session, online, onNewCode, onClose, onClaim, onScan, onBt }) {
+  const phone = useMediaQuery(PHONE_MQ);
   const [mode, setModeNow] = useState("show"); // "show" — показать код, "enter" — ввести чужой
   const [slide, setSlide] = useState(null);    // откуда въезжает содержимое при смене вкладки
   const setMode = (m) => { if (m === mode) return; setSlide(m === "enter" ? "right" : "left"); setModeNow(m); };
@@ -33,6 +36,9 @@ export function PairModal({ session, online, onNewCode, onClose, onClaim, onScan
       <span>{text}</span>
     </li>
   );
+  if (!phone) return <PairConnection session={session} online={online} expired={expired} locked={locked} left={left}
+    onNewCode={onNewCode} onClose={onClose} onBt={onBt}
+    enterForm={online ? <PairCodeForm onClaim={(code) => { onClaim?.(code); onClose(); }} /> : <StateNote kind="error">Нет связи — проверьте интернет</StateNote>} />;
   return (
     <div className="nx-viewer" onClick={onClose} style={{
       position: "fixed", inset: 0, zIndex: 300,
@@ -41,7 +47,7 @@ export function PairModal({ session, online, onNewCode, onClose, onClaim, onScan
       backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
       display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
     }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="nx-pair-title" className="nx-viewer-panel nx-pop nx-scroll"
+      <div role="dialog" aria-modal="true" aria-labelledby="nx-pair-title" className="nx-viewer-panel nx-pop nx-scroll nx-pair-sheet"
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(520px, 100%)", maxHeight: "calc(100vh - 40px)", overflowY: "auto",
@@ -76,7 +82,7 @@ export function PairModal({ session, online, onNewCode, onClose, onClaim, onScan
             }}>{label}</button>
           ))}
         </div>
-        <div key={mode} className={slide ? `nx-tab-in-${slide}` : undefined}>
+        <div key={mode} className={`nx-pair-mode${slide ? ` nx-tab-in-${slide}` : ""}`}>
 
         {!online ? (
           <div style={{ marginTop: 18 }}>

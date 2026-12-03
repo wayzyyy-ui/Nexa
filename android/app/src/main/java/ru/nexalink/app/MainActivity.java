@@ -34,6 +34,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NexaNearbyPlugin.class);
         // Обновление изнутри: скачать APK, проверить, открыть установщик (см. NexaUpdatePlugin)
         registerPlugin(NexaUpdatePlugin.class);
+        registerPlugin(NexaPreferencesPlugin.class);
+        registerPlugin(NexaClipboardPlugin.class);
         // Голосовой ввод в ассистента: системное распознавание речи (см. NexaSpeechPlugin)
         registerPlugin(NexaSpeechPlugin.class);
         // Голосовой вывод: прочитать ответ ассистента вслух системным синтезатором (см. NexaTtsPlugin)

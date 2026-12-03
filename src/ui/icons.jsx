@@ -9,6 +9,7 @@ import { C } from "./theme.js";
    сохранив те же параметры (c, s), либо см. инструкцию по импорту SVG-файла
    как картинки через <img src={...} />. */
 export const Icon = {
+  friends: (p) => <svg viewBox="0 0 24 24" width={p.s || 20} height={p.s || 20} fill="none" stroke={p.c} strokeWidth="1.6" strokeLinecap="round"><circle cx="9" cy="7" r="3" /><circle cx="18" cy="8" r="2.5" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 14a5 5 0 0 1 5 5v2" /></svg>,
   home: (p) => (
     <svg viewBox="0 0 24 24" width={p.s || 20} height={p.s || 20} fill="none" stroke={p.c} strokeWidth="1.6">
       <path d="M3 11.5 12 4l9 7.5" strokeLinecap="round" strokeLinejoin="round" />

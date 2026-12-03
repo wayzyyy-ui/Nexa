@@ -21,6 +21,8 @@ import { useSyncExternalStore } from "react";
 import { isNative, API_BASE, readUpdateCache, UPDATE_EVERY_MS } from "../native.js";
 import { VERSION } from "../version.js";
 import { parseWeb, planOta } from "./otaPlan.js";
+import { flushSharedState } from "./shared.js";
+import { flushPreferences } from "./preferenceStore.js";
 
 const BAD_KEY = "nexa-ota-bad";       // версии, которые не запустились, — больше не качаем
 const FAIL_KEY = "nexa-ota-fail";     // { version, at } — неудачная попытка: повтор не раньше интервала
@@ -169,6 +171,9 @@ export async function otaCheck({ force = false, build } = {}) {
 export async function otaApplyNow() {
   const p = (await plugin().catch(() => null))?.api;
   if (!p) return;
+  window.dispatchEvent(new Event("pagehide")); // Редактор дописывает текущую заметку.
+  flushSharedState();
+  await flushPreferences();
   const next = await p.getNextBundle().catch(() => null);
   if (next?.id) writeJson(TRYING_KEY, { id: next.id, version: next.version, at: Date.now() });
   await p.reload().catch(async () => { const t = readJson(TRYING_KEY, null); try { localStorage.removeItem(TRYING_KEY); } catch {} if (t?.id) await markBad(p, t); });

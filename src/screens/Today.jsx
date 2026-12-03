@@ -1,15 +1,18 @@
 // Экран «Сегодня»: полоса дней, расписание (форма дела), погода
 import { useState, useEffect, useRef } from "react";
-import { C, fontDisplay, fontBody } from "../ui/theme.js";
+import { C, fontDisplay, fontBody, PHONE_MQ } from "../ui/theme.js";
 import { Icon } from "../ui/icons.jsx";
 import { TODAY, useLocation, weatherPlace, useWeather, formatWeatherDate, LOCATION_SOURCE_TEXT } from "../lib/weather.js";
 import { hhmm, plural, signed } from "../lib/format.js";
 import { dayKey, nextHour, DAYS_AHEAD, itemsOn, toMinutes, untilText, dayFromKey } from "../lib/schedule.js";
-import { useClock, LEAVE_MS } from "../lib/hooks.js";
+import { useClock, useMediaQuery, LEAVE_MS } from "../lib/hooks.js";
 import { btnReset, EmptyState, StateButton, Spinner } from "../ui/base.jsx";
 import { condLook, WeatherCard, CityPicker, WeatherAttribution, ForecastList } from "./today/Weather.jsx";
 import { MediaLayout, MediaTitle } from "../ui/layout.jsx";
 import { ruFmt } from "../lib/ruFmt.js";
+import { QuickNote } from "./today/QuickNote.jsx";
+import { DashboardWeather } from "./today/DashboardWeather.jsx";
+import { FriendsCard } from "./Friends.jsx";
 
 /* Форма дела: дата, время, название и описание (необязательно).
    day — выбранный день (по умолчанию дело ставится на него). Enter — добавить, Esc — отмена.
@@ -152,7 +155,8 @@ export function MonthCalendar({ value, all, onPick, onClose, leaving }) {
 
 // schedule — все дела (по датам, общие с ассистентом), onAddItem / onRemoveItem — добавить и удалить
 // onUpdateItem(старое, новое) — правка дела
-export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdateItem, onRemoveItem, onNotes, notesCount = 0 }) {
+export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdateItem, onRemoveItem, onNotes, onCreateNote, notesCount = 0, friends, onFriends }) {
+  const phone = useMediaQuery(PHONE_MQ);
   const [editing, setEditing] = useState(null); // дело, открытое для правки
   // Какой день смотрим (по умолчанию сегодня). Дела этого дня — schedule
   const [day, setDay] = useState(dayKey);
@@ -225,7 +229,7 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
 
   return (
     <MediaLayout hideArt={forecastOpen} className="nx-today-screen">
-      <MediaTitle title="Сегодня" />
+      <MediaTitle title="Сегодня" subtitle="Ваш день — в одном месте." />
 
       {/* is-fc — открыт прогноз: на широком экране он третья колонка (расписание чуть уже),
           поэтому всегда помещается в окно, как бы ни выросло содержимое (--desk-zoom) */}
@@ -236,14 +240,28 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
         // "Завтра" растягивается (строка 1fr), поэтому верх правой колонки
         // вровень с верхом расписания, а кнопка прогноза — с его низом
         // Под расписанием — «Заметки», напротив — «Прогноз» (макет 2026-10)
-        gridTemplateAreas: `"sched now" "sched next" "notes month"`,
+        gridTemplateAreas: `"calendar now" "sched next" "notes month"`,
         gridTemplateRows: "auto 1fr auto",
         gap: "18px 44px", alignItems: "start",
       }}>
+        <section className="nx-today-calendar" style={{ gridArea: "calendar" }}>
+          <div className="nx-today-calendar-head">
+            <h2>{ruFmt({ month: "long", year: "numeric" }).format(dayFromKey(day)).replace(/ г\.$/, "")}</h2>
+            <div>
+              {[-7, 7].map((step) => <button key={step} type="button" className="nx-ghost-btn" aria-label={step < 0 ? "Предыдущая неделя" : "Следующая неделя"} onClick={() => {
+                const date = dayFromKey(day); date.setDate(date.getDate() + step); setDay(dayKey(date)); setAdding(false);
+              }}>{step < 0 ? "‹" : "›"}</button>)}
+              <button type="button" className="nx-ghost-btn" onClick={() => setCalOpen(!calOpen)} aria-expanded={calOpen}>Календарь</button>
+            </div>
+          </div>
+          <DayStrip value={day} onChange={(k) => { setDay(k); setAdding(false); }} all={all} />
+          {cal !== "closed" && <MonthCalendar leaving={cal === "closing"} value={day} all={all} onClose={() => setCalOpen(false)} onPick={(k) => { setDay(k); setAdding(false); setCalOpen(false); }} />}
+        </section>
         {/* alignSelf: stretch — рамка расписания всегда по высоте правой колонки */}
         <section className="nx-sched nx-glass nx-glass-subtle" style={{ gridArea: "sched", alignSelf: "stretch", border: `1px solid ${C.lineBright}`, borderRadius: 40, padding: "26px 28px 30px" }}>
           <div className="nx-sched-head" style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: fontDisplay, fontSize: 20, marginBottom: 14 }}>
             <span className="nx-sched-name">Расписание</span>
+            <span className="nx-sched-count">{schedule.length} {plural(schedule.length, ["дело", "дела", "дел"])}</span>
             {/* Своё дело: открывает форму над таймлайном (на телефоне эта кнопка — ниже, рядом с «Календарём») */}
             {!adding && (
               <button type="button" className="nx-ghost-btn nx-sched-add-top nx-glass" onClick={() => { setEditing(null); setAdding(true); }} style={{
@@ -255,7 +273,6 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
             )}
           </div>
           {/* Дни: сегодня, завтра и дальше */}
-          <DayStrip value={day} onChange={(k) => { setDay(k); setAdding(false); }} all={all} />
           {/* «Календарь» — месяц целиком; на телефоне рядом «+ Добавить» (макет) */}
           <div className="nx-sched-tools" style={{ display: "flex", gap: 10, marginBottom: 18 }}>
             <button type="button" className="nx-ghost-btn" onClick={() => setCalOpen(!calOpen)} aria-expanded={calOpen}
@@ -269,7 +286,8 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
               </button>
             )}
           </div>
-          {cal !== "closed" && <MonthCalendar leaving={cal === "closing"} value={day} all={all} onClose={() => setCalOpen(false)} onPick={(k) => { setDay(k); setAdding(false); setCalOpen(false); }} />}
+          <div className="nx-sched-date">{ruFmt({ weekday: "long", day: "numeric", month: "long" }).format(dayFromKey(day))}</div>
+          {!adding && <button type="button" className="nx-sched-quick-add" onClick={() => { setEditing(null); setAdding(true); }}><span>Что запланируем на {isToday ? "сегодня" : "этот день"}?</span><strong>+ Добавить</strong></button>}
           {/* Живая строка: сколько осталось до ближайшего дела (пустая — не занимает места) */}
           {(next || schedule.length > 0) && (
             <div role="status" className="nx-sched-until" style={{ fontSize: 13, color: C.muted, marginBottom: 18 }}>
@@ -287,8 +305,9 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
 
           {schedule.length === 0 && !adding && (
             <div className="nx-today-empty">
-              <EmptyState compact illustration={false} title={isToday ? "Дел на сегодня нет" : "На этот день дел нет"}
-                action={<StateButton variant="primary" icon={Icon.plus({ c: C.onAccent, s: 15 })} onClick={() => { setEditing(null); setAdding(true); }}>Добавить дело</StateButton>} />
+              <div className="nx-today-empty-icon">{Icon.calendar({ c: C.mint, s: 42 })}</div>
+              <EmptyState compact illustration={false} title={isToday ? "Дел на сегодня нет" : "На этот день дел нет"} text="Добавьте дело — оно появится на таймлайне"
+                action={phone && <StateButton variant="primary" icon={Icon.plus({ c: C.onAccent, s: 15 })} onClick={() => { setEditing(null); setAdding(true); }}>Добавить дело</StateButton>} />
             </div>
           )}
 
@@ -359,7 +378,9 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
           )}
         </section>
 
-        <div className="nx-today-now" style={{ gridArea: "now" }}>
+        {!phone && <div className="nx-today-now" style={{ gridArea: "now" }}><DashboardWeather weather={weather} location={location} onCity={() => setPickingCity(true)} forecastOpen={forecastOpen} onForecast={() => setForecastOpen(!forecastOpen)}
+          cityPicker={pickingCity && <CityPicker isManual={location.source === "manual"} onClose={() => setPickingCity(false)} onPick={(c) => { location.pick(c); setPickingCity(false); }} onAuto={() => { location.pick(null); setPickingCity(false); }} />} /></div>}
+        {phone && <div className="nx-today-now" style={{ gridArea: "now" }}>
             <WeatherCard title="Погода" date={formatWeatherDate(now?.date || new Date())} city={location.city} cityNote={LOCATION_SOURCE_TEXT[location.source]}
             onCity={() => setPickingCity(true)}
             cityPicker={pickingCity && (
@@ -414,15 +435,17 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
             <WeatherAttribution w={weather} style={{ flexShrink: 0 }} />
           </div>
             } />
-        </div>
-        <div className="nx-today-next" style={{ gridArea: "next", alignSelf: "stretch", display: "flex", flexDirection: "column" }}>
+        </div>}
+        {phone && <div className="nx-today-next" style={{ gridArea: "next", alignSelf: "stretch", display: "flex", flexDirection: "column" }}>
           <WeatherCard title="Погода (завтра)" date={formatWeatherDate(tomorrow?.date || new Date(Date.now() + 86400000))}
             temp={tomorrow?.temp ?? null} cond={tomorrow?.text ?? "—"} note={`Ночью ${signed(tomorrow?.min ?? null)}°`} tone={tomorrowSky.tone} rain={tomorrowSky.rain} snow={tomorrowSky.snow}
             veil={veil || (!tomorrow ? { kind: "error", text: "Прогноз на завтра пока недоступен", onRetry: weather.refetch } : null)} grow
             footer={tomorrow && <div style={{ display: "flex", justifyContent: "flex-end" }}><WeatherAttribution w={weather} /></div>} />
-        </div>
+        </div>}
+        {friends && <div style={{ gridArea: "friends" }}><FriendsCard friends={friends} onOpen={onFriends} /></div>}
         {/* «Заметки» — свой экран поверх «Сегодня» (src/screens/Notes.jsx, адрес /notes) */}
-        <div style={{ gridArea: "notes", alignSelf: "start" }}>
+        <div className="nx-today-notes-card" style={{ gridArea: "notes", alignSelf: "start" }}>
+          <QuickNote onNotes={onNotes} onCreate={onCreateNote} />
           <button type="button" className="nx-ghost-btn nx-notepad-entry nx-today-pill nx-glass" onClick={onNotes}
             aria-label={notesCount ? `Заметки, ${notesCount}` : "Заметки"}
             style={{
@@ -439,7 +462,7 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
           </button>
         </div>
 
-        <div style={{ gridArea: "month", alignSelf: "end" }}>
+        {phone && <div style={{ gridArea: "month", alignSelf: "end" }}>
           <button type="button" className="nx-ghost-btn nx-today-pill nx-glass"
             onClick={() => setForecastOpen(!forecastOpen)}
             aria-expanded={forecastOpen} aria-controls="nx-forecast nx-forecast-side"
@@ -465,9 +488,10 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
           )}
         </div>
 
+        }
         {/* Широкий экран: панель — третья колонка справа от погоды (все строки — вровень с расписанием).
             Внутренняя обёртка absolute — поэтому панель берёт высоту колонки погоды, но сама её не растягивает */}
-        {fc !== "closed" && (
+        {phone && fc !== "closed" && (
           <div className={`nx-fc-aside${fc === "closing" ? " is-leaving" : ""}`} style={{
             gridColumn: 3, gridRow: "1 / -1", alignSelf: "stretch",
             width: "100%", position: "relative", zIndex: 3,

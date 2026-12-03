@@ -10,6 +10,16 @@ import { LOGO_MARK_D, WORD_RECTS, WORD_PATHS, rectsSvg } from "./ui/brandArt.js"
 
 // Запущены ли мы внутри Android-приложения (а не в браузере)
 export const isNative = Capacitor.isNativePlatform();
+const clipboardEvents = isNative ? registerPlugin("NexaClipboard") : null;
+export function onNativeClipboard(callback) {
+  let stopped = false, listener;
+  if (clipboardEvents) clipboardEvents.addListener("changed", (event) => { if (!stopped) callback(event); }).then(async (sub) => {
+    if (stopped) { await sub.remove(); return; }
+    listener = sub;
+    await clipboardEvents.watch({ on: true });
+  }).catch(() => {});
+  return () => { stopped = true; listener?.remove(); clipboardEvents?.watch({ on: false }).catch(() => {}); };
+}
 // Приложение для ПК (Tauri, см. src/lib/platform.js): своего сервера рядом нет, как и у Android
 export { isDesktop };
 
@@ -115,7 +125,13 @@ export async function updatePending(info) {
 }
 export async function updateCanInstall() { try { return (await updPlugin.canInstall()).allowed; } catch { return false; } }
 export const updateOpenSettings = () => updPlugin?.openInstallSettings().catch(() => {});
-export const updateInstall = () => updPlugin.install();
+export async function updateInstall() {
+  window.dispatchEvent(new Event("pagehide"));
+  const [{ flushSharedState }, { flushPreferences }] = await Promise.all([import("./lib/shared.js"), import("./lib/preferenceStore.js")]);
+  flushSharedState();
+  await flushPreferences();
+  return updPlugin.install();
+}
 export async function updateSigner() { try { return (await updPlugin.signer()).sha256 || ""; } catch { return ""; } }
 export const updateCleanup = () => updPlugin?.cleanup().catch(() => {});
 

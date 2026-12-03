@@ -1,6 +1,7 @@
 // Аккаунт: гость, сессия Supabase, выход (стирает данные аккаунта в браузере), тексты ошибок входа, вход по QR.
 // Чаты гостя и перенос их в облако при первом входе
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { rememberAccount, forgetAccount } from "./accountSessions.js";
 import { API_BASE, isNative, isDesktop } from "../native.js";
 import { supabase } from "./supabase.js";
 import { DOMAIN_NOT_ALLOWED_MESSAGE } from "./allowedEmailDomains.js";
@@ -64,10 +65,20 @@ export function storedSession() {
 
 export function useAuth() {
   const [session, setSession] = useState(storedSession);
+  const previous = useRef(session?.user?.id);
   const [ready, setReady] = useState(!supabase);
   useEffect(() => {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      try {
+        if (_event === "SIGNED_OUT" && previous.current) forgetAccount(previous.current);
+        if (s) rememberAccount(s);
+      } catch { /* Переполненное хранилище не мешает обычному входу. */ }
+      if (previous.current && s?.user?.id && previous.current !== s.user.id) {
+        // Перезапуск отделяет данные и незавершённые запросы двух аккаунтов.
+        flushSharedState(); window.location.reload(); return;
+      }
+      previous.current = s?.user?.id;
       setSession(s);
       setReady(true);
     });

@@ -247,7 +247,7 @@ export function DeviceRow({ d, received, onOpen }) {
 
 // schedule — дела (погода и ближайшие дела на Главной, макет 2026-10-27), files — для «Хранилища»
 // экспериментального интерфейса, onOpenCategory — открыть категорию «Медиа»
-export function ScreenHome({ devices, received = {}, update, onUpdateLater, loading, activityBlock, onNavigate, onOpenDevice, onAddDevice, onAbout, onAllDevices, onSearch, bell, schedule = [], files = [], onOpenCategory, onNotes, activity = null, onActivity, onFind, onClip }) {
+export function ScreenHome({ devices, received = {}, update, onUpdateLater, loading, activityBlock, onNavigate, onOpenDevice, onAddDevice, onAbout, onAllDevices, onSearch, bell, schedule = [], files = [], onOpenCategory, onNotes, activity = null, onActivity, onFind, onClip, onUploadFiles }) {
   const exp = useExpUi(); // экспериментальный интерфейс телефона (Настройки → «Внешний вид»)
   const toToday = () => onNavigate("today");
   // Сколько устройств сейчас в сети — для счётчика рядом с заголовком
@@ -339,9 +339,9 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
         <div className="nx-home-device-section" style={{ marginTop: 22 }} data-nosnippet>
           <div className="nx-home-device-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div className="ng-display" style={{ fontSize: 22, fontWeight: 500 }}>Мои устройства</div>
-            <button type="button" className="nx-row-btn" title="В сети · все устройства" onClick={onAllDevices}
+            <button type="button" className="nx-row-btn" title="Все устройства" onClick={onAllDevices}
               style={{ ...btnReset, display: "flex", alignItems: "center", gap: 8, color: C.muted, fontSize: 18, fontWeight: 600 }}>
-              <span>{onlineCount}</span>
+              <span>{exp ? onlineCount : devices.length}</span>
               <span className="nx-status-dot" style={{ color: C.mint, background: C.mint }} />
             </button>
           </div>
@@ -388,6 +388,15 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
         ) : (
           <>
             <div className="nx-home-assistant">{aiPill()}</div>
+            <section className="nx-home-quick" aria-label="Быстрые действия">
+              <h2>Быстрые действия</h2>
+              <div>
+                <button onClick={onUploadFiles}>{Icon.doc({ c: C.mint, s: 24 })}<span>Файл</span></button>
+                <button onClick={() => onNavigate("files")}>{Icon.folder({ c: C.text, s: 24 })}<span>Хранилище</span></button>
+                <button onClick={onClip}>{Icon.copy({ c: C.text, s: 24 })}<span>Буфер обмена</span></button>
+                <button onClick={onNotes}>{Icon.doc({ c: C.text, s: 24 })}<span>Заметки</span></button>
+              </div>
+            </section>
             {/* Новый мобильный макет: овальные карточки, под ними — активность. */}
             <div className="nx-home-duo">
               <HomeWeatherCard className="nx-hw-mob" onOpen={toToday} />

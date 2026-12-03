@@ -1,4 +1,4 @@
-// Мобильная Главная по макету автора «Меню iPhone 17», ноябрь 2026.
+// Мобильная Главная по макету автора, декабрь 2026.
 // Отдельный блок в общих стилях: компьютер и экспериментальный вид сохраняют свою раскладку.
 import { PHONE_MQ } from "./theme.js";
 
@@ -11,16 +11,18 @@ export const MOBILE_HOME_CSS = `
   }
   .nx-home-redesign .nx-home-head {
     min-height: calc(36 * var(--hm)); margin: 0 calc(-4 * var(--hm)) calc(12 * var(--hm));
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr auto;
   }
-  .nx-home-redesign .nx-home-head > span:nth-child(2) svg { height: calc(23 * var(--hm)); width: auto; }
-  .nx-home-redesign .nx-home-head > span:last-child { gap: 0 !important; }
+  .nx-home-redesign .nx-home-head > span:first-child { display: none; }
+  .nx-home-redesign .nx-home-head > span:nth-child(2) { justify-self: start !important; }
+  .nx-home-redesign .nx-home-head > span:nth-child(2) svg { height: calc(25 * var(--hm)); width: auto; }
+  .nx-home-redesign .nx-home-head > span:last-child { gap: 8px !important; }
   .nx-home-redesign .nx-home-head :is(.nx-tb-quick, .nx-tb-bell) {
-    width: calc(37 * var(--hm)) !important; min-width: 32px; height: 44px !important;
+    width: 40px !important; min-width: 40px; height: 40px !important; border: 1px solid var(--border) !important; border-radius: 50%; background: color-mix(in srgb, var(--text) 5%, transparent) !important;
   }
   .nx-home-redesign .nx-home-head :is(.nx-tb-quick, .nx-tb-bell) svg { width: calc(23 * var(--hm)) !important; height: calc(23 * var(--hm)) !important; }
   .nx-home-redesign .nx-home-search {
-    height: calc(28 * var(--hm)); min-height: 0; font-size: calc(15 * var(--hm)); gap: calc(7 * var(--hm));
+    height: 40px; min-height: 40px; font-size: 16px; gap: 10px; justify-content: flex-start; padding-inline: 16px;
     background: color-mix(in srgb, var(--text) 10%, var(--bg)) !important;
     border-color: color-mix(in srgb, var(--text) 24%, transparent) !important;
     box-shadow: none; backdrop-filter: none;
@@ -32,6 +34,8 @@ export const MOBILE_HOME_CSS = `
   .nx-home-redesign .nx-home-device-heading { margin-bottom: calc(14 * var(--hm)) !important; }
   .nx-home-redesign .nx-home-device-heading > .ng-display { font-size: calc(20 * var(--hm)) !important; font-weight: 700 !important; letter-spacing: -0.02em; }
   .nx-home-redesign .nx-home-device-heading > button { min-height: 32px; font-size: calc(16 * var(--hm)) !important; gap: 6px !important; }
+  .nx-home-redesign .nx-home-device-heading > button { border: 1px solid var(--border) !important; border-radius: 999px !important; padding: 2px 12px !important; }
+  .nx-home-redesign .nx-home-device-heading .nx-status-dot { display: none; }
   .nx-home-redesign .nx-dpager-page { gap: calc(15 * var(--hm)) calc(21 * var(--hm)); }
   .nx-home-redesign .nx-dev-pill {
     min-height: calc(69 * var(--hm)); gap: calc(7 * var(--hm));
@@ -50,7 +54,7 @@ export const MOBILE_HOME_CSS = `
   .nx-home-redesign .nx-dev-pill[data-online="0"] .nx-status-dot { box-shadow: none; }
   .nx-home-redesign .nx-dev-pill.is-add {
     background: color-mix(in srgb, var(--text) 3%, var(--bg)) !important;
-    border-color: color-mix(in srgb, var(--text) 44%, transparent) !important;
+    border-color: color-mix(in srgb, var(--text) 28%, transparent) !important; border-style: dashed !important;
     padding: calc(12 * var(--hm)) !important; gap: 8px !important;
   }
   .nx-home-redesign .nx-dev-pill.is-add > span { font-size: calc(15 * var(--hm)) !important; max-width: 90px; text-align: left; line-height: 1.05 !important; }
@@ -70,9 +74,14 @@ export const MOBILE_HOME_CSS = `
   .nx-home-redesign .nx-ai-pill-title { font-size: calc(17 * var(--hm)) !important; font-weight: 700; line-height: 1.2; }
   .nx-home-redesign .nx-ai-pill-sub { font-size: calc(10.5 * var(--hm)) !important; line-height: 1.3; margin-top: 2px !important; }
   .nx-home-redesign .nx-ai-pill > svg:last-child { display: none; }
-  .nx-home-redesign .nx-home-duo { gap: calc(12 * var(--hm)); margin-top: calc(30 * var(--hm)); align-items: stretch; }
+  .nx-home-quick { margin-top: 24px; }
+  .nx-home-quick h2 { font-size: 17px; margin: 0 0 10px; color: var(--text); }
+  .nx-home-quick > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 5px; border: 1px solid var(--border); border-radius: 40px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+  .nx-home-quick button { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 36px; background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); font: inherit; font-size: 10px; font-weight: 650; cursor: pointer; }
+  .nx-home-quick button:first-child { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 40%, transparent); background: color-mix(in srgb, var(--mint) 10%, transparent); }
+  .nx-home-redesign .nx-home-duo { gap: calc(12 * var(--hm)); margin-top: 24px; align-items: stretch; }
   .nx-home-redesign :is(.nx-hw-mob, .nx-hn-mob) {
-    min-height: calc(213 * var(--hm)); border-radius: calc(72 * var(--hm)) !important;
+    min-height: calc(184 * var(--hm)); border-radius: calc(72 * var(--hm)) !important;
     padding: calc(19 * var(--hm)) calc(14 * var(--hm)) calc(20 * var(--hm)) !important;
     background: transparent; box-shadow: none; backdrop-filter: none;
   }

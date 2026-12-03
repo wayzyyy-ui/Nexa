@@ -76,7 +76,7 @@ else {
 
 // 4) Правила базы на настоящем Postgres — все тесты сразу (у каждого свой Postgres и порт)
 step("Правила базы на локальном Postgres (supabase/tests)");
-const DB_TESTS = ["limits-test.mjs new", "storage-quota-test.mjs new", "clipboard-test.mjs", "notes-test.mjs", "chats-append-test.mjs", "auth-providers-test.mjs", "error-reports-test.mjs"];
+const DB_TESTS = ["limits-test.mjs new", "storage-quota-test.mjs new", "clipboard-test.mjs", "notes-test.mjs", "chats-append-test.mjs", "auth-providers-test.mjs", "error-reports-test.mjs", "friends-test.mjs"];
 if (skipDb) warns.push("проверка базы пропущена (--skip-db)");
 else if (!existsSync(path("supabase/tests/node_modules/embedded-postgres"))) fails.push("Нет зависимостей проверки базы: cd supabase/tests && npm install");
 else {
