@@ -80,7 +80,7 @@
       "endpoints": [
         "https://nexa-link.ru/desktop/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDYzM0Q0QTg1RDYwMTUyRUMKUldUc1VnSFdoVW85WXlqZVVwOUZWS2ppdFVJTlVqcnpXZHBHMjE5eWhkVUJsTVhkT2ZYbUN6b0EK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZDMDQ2RDkzQ0JGMUNFMEUKUldRT3p2SExrMjBFL0RuQU96VjlieVlxcU1RWHU1Mk9ZNGFNTiswMWRJTDQrUUpyR0MvVm1rTmoK",
       "requireSignedVersion": true,
       "windows": {
         "installMode": "passive"

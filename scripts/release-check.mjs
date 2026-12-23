@@ -15,6 +15,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { checkSql } from "./lib/sql-check.mjs";
+import { dbTestPassed } from "./lib/db-test-result.mjs";
 
 const root = new URL("..", import.meta.url);
 const path = (p) => new URL(p, root).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -48,7 +49,7 @@ step("Тесты приложения");
 }
 step("Линтер (oxlint)");
 {
-  const r = sh("npx oxlint");
+  const r = sh("npx --no-install oxlint");
   if (r.status !== 0) fails.push(`Линтер нашёл ошибки\n${tail(r.stdout.split(/\r?\n/).filter((l) => /error/i.test(l)).join("\n"))}`);
   else console.log("  ✔ без ошибок");
 }
@@ -83,28 +84,36 @@ else {
   const started = Date.now();
   const results = await Promise.all(DB_TESTS.map((t) => new Promise((done) => {
     const p = spawn(`node ${t}`, { cwd: path("supabase/tests"), shell: true });
-    let out = "";
+    let out = "", err = "";
     p.stdout.on("data", (d) => { out += d; });
-    p.stderr.on("data", () => {}); // журнал Postgres — не нужен
+    p.stderr.on("data", (d) => { err += d; }); // показываем только при провале
     const timer = setTimeout(() => p.kill(), 180000);
-    p.on("close", (code) => { clearTimeout(timer); done({ t, code, out }); });
+    p.on("close", (code) => { clearTimeout(timer); done({ t, code, out, err }); });
   })));
   for (const r of results) {
     const bad = r.out.split(/\r?\n/).filter((l) => l.startsWith("✘"));
-    if (r.code !== 0 || bad.length) fails.push(`База: ${r.t} — ${bad.length ? bad.length + " проверок не прошли" : "упал (код " + r.code + ")"}\n${tail(bad.join("\n") || r.out, 10)}`);
+    if (!dbTestPassed(r)) fails.push(`База: ${r.t} — ${bad.length ? bad.length + " проверок не прошли" : "не завершился успешно (код " + r.code + ")"}\n${tail(bad.join("\n") || r.err || r.out, 10)}`);
   }
-  if (!results.some((r) => r.code !== 0)) console.log(`  ✔ ${DB_TESTS.length} наборов за ${Math.round((Date.now() - started) / 1000)} с`);
+  if (results.every(dbTestPassed)) console.log(`  ✔ ${DB_TESTS.length} наборов за ${Math.round((Date.now() - started) / 1000)} с`);
 }
 
 // 5) Пакеты приложения для ПК (Rust)
 if (desktop) {
   step("Пакеты приложения для ПК (cargo audit)");
   const has = sh("cargo audit --version");
-  if (has.status !== 0) warns.push("cargo audit не установлен — пакеты Rust не проверены (установить: cargo install cargo-audit --locked)");
+  if (has.status !== 0) (process.env.NEXA_CANDIDATE ? fails : warns).push("cargo audit не установлен — пакеты Rust не проверены (установить: cargo install cargo-audit --locked)");
   else {
-    const r = sh("cargo audit", path("desktop/src-tauri"));
-    if (r.status !== 0) fails.push(`cargo audit нашёл уязвимости\n${tail(r.stdout, 20)}`);
+    const r = sh("cargo audit --json", path("desktop/src-tauri"));
+    let audit;
+    try { audit = JSON.parse(r.stdout); } catch { /* Нет валидного отчёта. */ }
+    if (!audit?.vulnerabilities) fails.push("cargo audit не завершился. Проверьте доступность RustSec.");
+    else if (audit.vulnerabilities.count) {
+      const hits = audit.vulnerabilities.list.map(hit => [hit.package.name, hit.package.version, hit.advisory.id].join(" "));
+      fails.push("cargo audit — " + hits.join(", "));
+    } else if (r.status !== 0) fails.push("cargo audit завершился с кодом " + r.status);
     else console.log("  ✔ уязвимостей нет");
+    const warnings = Object.entries(audit?.warnings || {}).map(([kind, rows]) => kind + " " + rows.length);
+    if (warnings.length) warns.push("cargo audit — " + warnings.join(", "));
   }
 }
 
@@ -117,6 +126,7 @@ else {
   else warns.push(`облачная база: ${tail(r.stdout || r.stderr, 30)}`);
 }
 
+if (process.env.NEXA_CANDIDATE && process.env.SUPABASE_SERVICE_ROLE_KEY && warns.some(w => w.startsWith("облачная база:"))) fails.push("Схема облачной базы не подтверждена.");
 for (const w of warns) console.log(`\n⚠ ${w}`);
 if (fails.length) {
   console.error(`\n✖ Выпуск остановлен — проверки не прошли:\n\n${fails.map((f) => `  • ${f}`).join("\n\n")}\n`);

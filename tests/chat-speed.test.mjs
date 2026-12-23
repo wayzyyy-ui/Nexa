@@ -68,3 +68,12 @@ test("последняя модель не пропускается никогд
   await handler({ method: "GET", query: { warm: "1" }, headers: {} }, { status(c) { code = c; return this; }, end() {}, setHeader() {} });
   assert.equal(code, 204);
 });
+
+test("502 или 504 перед ответом — запасная модель", async () => {
+  __resetChatMemory();
+  const g = fakeGoogle(model => model === "gemini-3.6-flash" ? 502 : model === "gemini-3.1-flash-lite" ? 504 : 200);
+  try {
+    assert.equal((await ask()).out, "Привет");
+    assert.equal(g.calls.length, 3);
+  } finally { g.restore(); __resetChatMemory(); }
+});

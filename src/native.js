@@ -232,7 +232,7 @@ export function setSystemBarsTheme(theme) {
    Цвета — как в assets/logo_splash.svg и тёмной теме; фон — цвет заставки (не цвет темы),
    иначе в светлой теме был бы скачок */
 const SPLASH_BG = "#01090F"; // как windowSplashScreenBackground в styles.xml
-const SPLASH_BG_2 = "#031B2C"; // --home-bg-b тёмной темы: тот же градиент, что у Главной
+const SPLASH_BG_2 = "#002349"; // --home-bg-b тёмной темы: тот же градиент, что у Главной
 const BOOT_INK = "#F2FAFF";
 // Светлая тема (2026-11-11: фон заставки всегда был тёмным): фон переходит в светлый градиент Главной
 // (--home-bg-a / --home-bg-b светлой темы), знак и слово — цветом логотипа светлой темы (--logo)
@@ -248,7 +248,7 @@ const BOOT_FACETS = [
 ];
 // Когда что начинается (мс от готовности интерфейса): BOOT_OUT — заставка тает, BOOT_DONE — убрана
 // 2026-10-26: всё примерно на треть быстрее (просьба автора — «медленно»)
-const BOOT_OUT = 1150, BOOT_OUT_REDUCED = 700, BOOT_FADE = 360;
+const BOOT_OUT = 850, BOOT_OUT_REDUCED = 120, BOOT_FADE = 360;
 // Переход в Главную: слово NEXA летит в шапку за BOOT_LAND, потом за BOOT_SWAP сменяется логотипом шапки
 // 950 / 240 → 720 / 180 (2026-10-26, быстрее по просьбе автора; 680 / 160 на загруженном телефоне «рвался»)
 const BOOT_LAND = 720, BOOT_SWAP = 180;
@@ -263,7 +263,7 @@ function mountBootLogo() {
   const ink = light ? LIGHT_INK : BOOT_INK; // знак линиями и слово NEXA
   const bg = light
     ? `linear-gradient(135deg, ${LIGHT_BG} 0%, ${LIGHT_BG_2} 100%)`
-    : `linear-gradient(160deg, ${SPLASH_BG} 0%, ${SPLASH_BG} 45%, ${SPLASH_BG_2} 100%)`;
+    : `linear-gradient(to bottom right, #002E28, #001627 50%, ${SPLASH_BG_2})`;
   const style = document.createElement("style");
   style.textContent = `
     #nx-boot { position: fixed; inset: 0; z-index: 2147483000; background: ${startBg}; pointer-events: none; overflow: hidden; }
@@ -273,17 +273,22 @@ function mountBootLogo() {
     .nx-boot-splash { left: 50%; top: 50%; width: 288px; height: 288px; margin: -144px 0 0 -144px; overflow: visible; }
     .nx-boot-splash path { will-change: transform, opacity; }
     /* Знак линиями: сначала в центре (на месте граней), потом поднимается к слову */
-    .nx-boot-mark { left: 50%; top: 50%; width: min(36vw, 168px); transform: translate(-50%, -50%); will-change: transform; }
+    .nx-boot-mark { left: 50%; top: 50%; width: clamp(52px, 12vw, 80px); transform: translate(-50%, -50%); will-change: transform; }
     .nx-boot-mark svg { display: block; width: 100%; height: auto; overflow: visible; }
     /* Прорисовка: штрих «1, промежуток 2» сдвинут чуть больше чем на длину — на старте ни одного
        отрезка нулевой длины (иначе закруглённые концы видны точками); плюс короткое проявление */
     .nx-boot-mark path { stroke-dasharray: 1 2; stroke-dashoffset: 1.002; opacity: 0; }
-    .nx-boot-word { left: 50%; top: 50%; width: min(78vw, 340px); transform: translate(-50%, calc(-50% + 14px)); opacity: 0; }
+    .nx-boot-word { left: 50%; top: 50%; width: clamp(150px, 44vw, 240px); transform: translate(-50%, calc(-50% + 14px)); opacity: 0; }
     .nx-boot-word svg { display: block; width: 100%; height: auto; }
-    .nx-boot-made { left: 0; right: 0; bottom: calc(7vh + var(--sab, 0px)); display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: 0;
-      font: 400 12px/1 Manrope, system-ui, sans-serif; color: ${ink}; }
-    .nx-boot-made span { opacity: 0.45; }
-    .nx-boot-made svg { display: block; height: 15px; width: auto; }
+    .nx-boot-track { left: 50%; top: calc(50% + 56px); width: 84px; height: 3px; border-radius: 9px;
+      transform: translateX(-50%); background: color-mix(in srgb, ${ink} 16%, transparent); overflow: hidden; opacity: 0; }
+    .nx-boot-track::after { content: ""; display: block; width: 40%; height: 100%; background: #00dfc5; border-radius: inherit; }
+    .nx-boot-go .nx-boot-track { opacity: 1; }
+    @media (prefers-reduced-motion: no-preference) {
+      .nx-boot-go .nx-boot-track::after { animation: nx-boot-sweep 850ms ease-in-out infinite alternate; }
+      @keyframes nx-boot-sweep { to { transform: translateX(150%); } }
+    }
+    .nx-boot-land .nx-boot-track { opacity: 0; transition: opacity 160ms ease; }
 
     .nx-boot-go .nx-boot-bg { opacity: 1; transition: opacity 600ms ${soft}; }
     .nx-boot-go .nx-boot-splash path { opacity: 0; transition: transform 460ms ${ease}, opacity 280ms ${soft} 50ms; }
@@ -291,18 +296,16 @@ function mountBootLogo() {
     .nx-boot-go .nx-boot-f2 { transform: translate(140px, -50px); }
     .nx-boot-go .nx-boot-f3 { transform: translate(-130px, -100px); }
     .nx-boot-go .nx-boot-mark path { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 500ms ${soft} 90ms, opacity 120ms ease 90ms; }
-    .nx-boot-go .nx-boot-mark { transform: translate(-50%, calc(-50% - 22vh)); transition: transform 450ms ${ease} 420ms; }
-    .nx-boot-go .nx-boot-word { opacity: 1; transform: translate(-50%, -50%); transition: opacity 380ms ${soft} 540ms, transform 450ms ${ease} 540ms; }
-    .nx-boot-go .nx-boot-made { opacity: 1; transition: opacity 380ms ${soft} 660ms; }
+    .nx-boot-go .nx-boot-mark { transform: translate(-50%, calc(-50% - 84px)); transition: transform 330ms ${ease} 220ms; }
+    .nx-boot-go .nx-boot-word { opacity: 1; transform: translate(-50%, -50%); transition: opacity 380ms ${soft} 320ms, transform 450ms ${ease} 320ms; }
     .nx-boot-out #nx-boot { opacity: 0; transition: opacity ${BOOT_FADE}ms ${soft}; }
     /* Переход в Главную (nx-boot-land, без общего затухания): фон растворяется — под ним интерфейс;
        знак уходит вверх и тает, подпись гаснет вниз; слово NEXA летит в шапку (transform задаёт bootLand) */
     .nx-boot-word { will-change: transform; }
     .nx-boot-land #nx-boot { opacity: 1; background-color: transparent; transition: background-color 520ms ${soft} 60ms; }
     .nx-boot-land .nx-boot-bg { opacity: 0; transition: opacity 520ms ${soft} 60ms; }
-    .nx-boot-land .nx-boot-mark { opacity: 0; transform: translate(-50%, calc(-50% - 22vh - 48px)) scale(0.72);
+    .nx-boot-land .nx-boot-mark { opacity: 0; transform: translate(-50%, calc(-50% - 84px - 48px)) scale(0.72);
       transition: transform ${BOOT_LAND}ms ${ease}, opacity 380ms ${soft}; }
-    .nx-boot-land .nx-boot-made { opacity: 0; transform: translateY(14px); transition: opacity 300ms ${soft}, transform 420ms ${ease}; }
     .nx-boot-land .nx-boot-word svg { transition: fill ${BOOT_LAND}ms ${soft}; }
     .nx-boot-swap .nx-boot-word { opacity: 0; transition: opacity ${BOOT_SWAP}ms linear !important; }
     /* Пока слово летит, логотип шапки скрыт — потом он проявляется ровно на его месте */
@@ -312,7 +315,7 @@ function mountBootLogo() {
       #nx-boot *, .nx-boot-go #nx-boot * { transition: none !important; }
       .nx-boot-go .nx-boot-splash { opacity: 0; }
       .nx-boot-go .nx-boot-splash path { transform: none; }
-      .nx-boot-go .nx-boot-mark { transform: translate(-50%, calc(-50% - 22vh)); }
+      .nx-boot-go .nx-boot-mark { transform: translate(-50%, calc(-50% - 84px)); }
       .nx-boot-out #nx-boot { transition: opacity 260ms ease !important; }
     }`;
   document.head.appendChild(style);
@@ -330,6 +333,7 @@ function mountBootLogo() {
       </g></svg>
     <div class="nx-boot-mark"><svg viewBox="0 0 46 45" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path d="${LOGO_MARK_D}" pathLength="1" stroke="${ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="nx-boot-track" aria-hidden="true"></div>
     <div class="nx-boot-word"><svg viewBox="0 0 149 25" fill="${ink}" xmlns="http://www.w3.org/2000/svg">${rectsSvg(WORD_RECTS)}${wordPaths}</svg></div>`;
   // «Разработано mono.engineering» внизу заставки пока убрано (просьба автора 2026-10-28);
   // вернуть — снова добавить блок .nx-boot-made (MONO_PATHS, MONO_RECTS, MONO_DOT из brandArt.js)

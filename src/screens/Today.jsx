@@ -1,10 +1,10 @@
 // Экран «Сегодня»: полоса дней, расписание (форма дела), погода
 import { useState, useEffect, useRef } from "react";
-import { C, fontDisplay, fontBody, PHONE_MQ } from "../ui/theme.js";
+import { C, fontDisplay, PHONE_MQ } from "../ui/theme.js";
 import { Icon } from "../ui/icons.jsx";
 import { TODAY, useLocation, weatherPlace, useWeather, formatWeatherDate, LOCATION_SOURCE_TEXT } from "../lib/weather.js";
 import { hhmm, plural, signed } from "../lib/format.js";
-import { dayKey, nextHour, DAYS_AHEAD, itemsOn, toMinutes, untilText, dayFromKey } from "../lib/schedule.js";
+import { dayKey, nextHour, DAYS_AHEAD, sortSchedule, itemsOn, toMinutes, untilText, dayFromKey } from "../lib/schedule.js";
 import { useClock, useMediaQuery, LEAVE_MS } from "../lib/hooks.js";
 import { btnReset, EmptyState, StateButton, Spinner } from "../ui/base.jsx";
 import { condLook, WeatherCard, CityPicker, WeatherAttribution, ForecastList } from "./today/Weather.jsx";
@@ -65,19 +65,36 @@ export function ScheduleForm({ existing, day, initialTitle = "", item = null, on
   );
 }
 
-export function DayStrip({ value, onChange, all }) {
-  // Обычно — сегодня и 6 дней вперёд. Выбрали в календаре день вне этой недели — полоса начинается с него
+export function DayStrip({ value, onChange, all, desktop = false }) {
   const today = dayKey();
-  const inWeek = Array.from({ length: DAYS_AHEAD }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return dayKey(d); }).includes(value);
-  const start = inWeek ? new Date() : dayFromKey(value);
-  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
-  const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return dayKey(d); })();
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const count = desktop ? 7 : DAYS_AHEAD;
+  const start = dayFromKey(today);
+  const dates = () => Array.from({ length: count }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(d.getDate() + i);
+    return d;
+  });
+  let days = dates();
+  const inWeek = days.some((d) => dayKey(d) === value);
+  if (!inWeek) {
+    // На ПК сохраняем позицию дня при переходах по семь дней, в том числе через границу месяца.
+    const selected = dayFromKey(value);
+    const offset = desktop ? (selected.getDay() - start.getDay() + 7) % 7 : 0;
+    start.setTime(selected.getTime());
+    start.setDate(start.getDate() - offset);
+    days = dates();
+  }
   return (
     <div role="tablist" aria-label="День" className="nx-day-strip nx-scroll" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 18 }}>
-      {days.map((d, i) => {
+      {days.map((d) => {
         const key = dayKey(d), on = key === value, has = all.some((it) => it.date === key);
-        const top = key === today ? "Сегодня" : key === tomorrow ? "Завтра"
-          : inWeek ? ruFmt({ weekday: "short" }).format(d) : ruFmt({ day: "numeric", month: "short" }).format(d).replace(".", "");
+        const top = key === today ? "Сегодня"
+          : desktop ? WEEKDAYS[(d.getDay() + 6) % 7]
+          : key === dayKey(tomorrow) ? "Завтра"
+          : inWeek ? ruFmt({ weekday: "short" }).format(d)
+          : ruFmt({ day: "numeric", month: "short" }).format(d).replace(".", "");
         return (
           <button key={key} type="button" role="tab" aria-selected={on} aria-label={ruFmt({ weekday: "long", day: "numeric", month: "long" }).format(d)} onClick={() => onChange(key)} className="nx-day-chip" style={{
             ...btnReset, flexShrink: 0, minWidth: 64, padding: "8px 14px 7px", borderRadius: 18, textAlign: "center",
@@ -155,6 +172,23 @@ export function MonthCalendar({ value, all, onPick, onClose, leaving }) {
 
 // schedule — все дела (по датам, общие с ассистентом), onAddItem / onRemoveItem — добавить и удалить
 // onUpdateItem(старое, новое) — правка дела
+function ScheduleOverview({ items, onPick }) {
+  if (!items.length) return <p className="nx-sched-date">Запланированных дел нет</p>;
+  const days = new Map();
+  for (const item of sortSchedule(items)) {
+    if (!days.has(item.date)) days.set(item.date, []);
+    days.get(item.date).push(item);
+  }
+  return <div className="nx-sched-overview">
+    {Array.from(days, ([date, rows]) => (
+      <button type="button" key={date} onClick={() => onPick(date)}>
+        <strong>{ruFmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(dayFromKey(date))}</strong>
+        {rows.map((row, i) => <span key={i}>{row.allDay ? "Весь день" : row.time} · {row.title}</span>)}
+      </button>
+    ))}
+  </div>;
+}
+
 export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdateItem, onRemoveItem, onNotes, onCreateNote, notesCount = 0, friends, onFriends }) {
   const phone = useMediaQuery(PHONE_MQ);
   const [editing, setEditing] = useState(null); // дело, открытое для правки
@@ -170,6 +204,17 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
   const next = nextIdx >= 0 ? schedule[nextIdx] : null;
   const cursorAt = !isToday ? -1 : nextIdx >= 0 ? nextIdx : schedule.length; // курсор «сейчас» — перед ближайшим делом
   const [adding, setAdding] = useState(false);
+  const scheduleRef = useRef(null);
+  const [overview, setOverview] = useState(false);
+  const showAll = !phone && overview;
+  const visibleCount = showAll ? all.length : schedule.length;
+  const pickDay = (key) => {
+    scheduleRef.current?.scrollTo(0, 0);
+    setDay(key);
+    setOverview(false);
+    setEditing(null);
+    setAdding(false);
+  };
   // Календарь на месяц: closed | open | closing (короткая анимация ухода, как у окон — LEAVE_MS)
   const [cal, setCal] = useState("closed");
   const calOpen = cal === "open";
@@ -231,8 +276,6 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
     <MediaLayout hideArt={forecastOpen} className="nx-today-screen">
       <MediaTitle title="Сегодня" subtitle="Ваш день — в одном месте." />
 
-      {/* is-fc — открыт прогноз: на широком экране он третья колонка (расписание чуть уже),
-          поэтому всегда помещается в окно, как бы ни выросло содержимое (--desk-zoom) */}
       <div className={`nx-today-grid nx-stagger${forecastOpen ? " is-fc" : ""}`} style={{
         display: "grid",
         gridTemplateColumns: "minmax(0, 1fr) minmax(0, 356px)",
@@ -249,30 +292,25 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
             <h2>{ruFmt({ month: "long", year: "numeric" }).format(dayFromKey(day)).replace(/ г\.$/, "")}</h2>
             <div>
               {[-7, 7].map((step) => <button key={step} type="button" className="nx-ghost-btn" aria-label={step < 0 ? "Предыдущая неделя" : "Следующая неделя"} onClick={() => {
-                const date = dayFromKey(day); date.setDate(date.getDate() + step); setDay(dayKey(date)); setAdding(false);
-              }}>{step < 0 ? "‹" : "›"}</button>)}
+                const date = dayFromKey(day); date.setDate(date.getDate() + step); pickDay(dayKey(date)); setCalOpen(false);
+              }}>{phone ? (step < 0 ? "‹" : "›") : Icon.chevron({ c: C.text, s: 14 })}</button>)}
               <button type="button" className="nx-ghost-btn" onClick={() => setCalOpen(!calOpen)} aria-expanded={calOpen}>Календарь</button>
             </div>
           </div>
-          <DayStrip value={day} onChange={(k) => { setDay(k); setAdding(false); }} all={all} />
-          {cal !== "closed" && <MonthCalendar leaving={cal === "closing"} value={day} all={all} onClose={() => setCalOpen(false)} onPick={(k) => { setDay(k); setAdding(false); setCalOpen(false); }} />}
+          <DayStrip desktop={!phone} value={day} onChange={pickDay} all={all} />
+          {cal !== "closed" && <MonthCalendar leaving={cal === "closing"} value={day} all={all} onClose={() => setCalOpen(false)} onPick={(k) => { pickDay(k); setCalOpen(false); }} />}
         </section>
-        {/* alignSelf: stretch — рамка расписания всегда по высоте правой колонки */}
-        <section className="nx-sched nx-glass nx-glass-subtle" style={{ gridArea: "sched", alignSelf: "stretch", border: `1px solid ${C.lineBright}`, borderRadius: 40, padding: "26px 28px 30px" }}>
+        <section ref={scheduleRef} className="nx-sched nx-glass nx-glass-subtle nx-scroll" style={{ gridArea: "sched", alignSelf: "stretch", border: `1px solid ${C.lineBright}`, borderRadius: 40, padding: "26px 28px 30px" }}>
           <div className="nx-sched-head" style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: fontDisplay, fontSize: 20, marginBottom: 14 }}>
             <span className="nx-sched-name">Расписание</span>
-            <span className="nx-sched-count">{schedule.length} {plural(schedule.length, ["дело", "дела", "дел"])}</span>
-            {/* Своё дело: открывает форму над таймлайном (на телефоне эта кнопка — ниже, рядом с «Календарём») */}
-            {!adding && (
-              <button type="button" className="nx-ghost-btn nx-sched-add-top nx-glass" onClick={() => { setEditing(null); setAdding(true); }} style={{
-                ...btnReset, marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, fontFamily: fontBody,
-                fontSize: 13, padding: "6px 12px", borderRadius: 999, border: `1px solid ${C.borderStrong}`,
-              }}>
-                {Icon.plus({ c: C.mint, s: 14 })} Добавить
+            <span className="nx-sched-count">{visibleCount} {plural(visibleCount, ["дело", "дела", "дел"])}</span>
+            {!phone && !adding && !editing && (
+              <button type="button" className="nx-sched-all" onClick={() => setOverview(!showAll)}>
+                {showAll ? "К выбранному дню ←" : "Все расписание →"}
               </button>
             )}
           </div>
-          {/* Дни: сегодня, завтра и дальше */}
+          {showAll ? <ScheduleOverview items={all} onPick={pickDay} /> : <>
           {/* «Календарь» — месяц целиком; на телефоне рядом «+ Добавить» (макет) */}
           <div className="nx-sched-tools" style={{ display: "flex", gap: 10, marginBottom: 18 }}>
             <button type="button" className="nx-ghost-btn" onClick={() => setCalOpen(!calOpen)} aria-expanded={calOpen}
@@ -376,6 +414,7 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
             }).concat(isToday && cursorAt === schedule.length ? [nowMarker] : [])}
           </div>
           )}
+          </>}
         </section>
 
         {!phone && <div className="nx-today-now" style={{ gridArea: "now" }}><DashboardWeather weather={weather} location={location} onCity={() => setPickingCity(true)} forecastOpen={forecastOpen} onForecast={() => setForecastOpen(!forecastOpen)}
@@ -442,7 +481,7 @@ export function ScreenToday({ schedule: all = TODAY.schedule, onAddItem, onUpdat
             veil={veil || (!tomorrow ? { kind: "error", text: "Прогноз на завтра пока недоступен", onRetry: weather.refetch } : null)} grow
             footer={tomorrow && <div style={{ display: "flex", justifyContent: "flex-end" }}><WeatherAttribution w={weather} /></div>} />
         </div>}
-        {friends && <div style={{ gridArea: "friends" }}><FriendsCard friends={friends} onOpen={onFriends} /></div>}
+        {friends && <div className="nx-today-friends" style={{ gridArea: "friends" }}><FriendsCard friends={friends} onOpen={onFriends} /></div>}
         {/* «Заметки» — свой экран поверх «Сегодня» (src/screens/Notes.jsx, адрес /notes) */}
         <div className="nx-today-notes-card" style={{ gridArea: "notes", alignSelf: "start" }}>
           <QuickNote onNotes={onNotes} onCreate={onCreateNote} />

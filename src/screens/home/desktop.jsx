@@ -5,7 +5,6 @@ import { C } from "../../ui/theme.js";
 import { Icon } from "../../ui/icons.jsx";
 import { deviceStatus } from "../../lib/devices.js";
 import { WeatherAttribution } from "../today/Weather.jsx";
-import { ActivityList } from "../Activity.jsx";
 import { useHomeWeather, upcomingToday, TempFacet, signedTemp, cap } from "./widgets.jsx";
 import { plural } from "../../lib/format.js";
 import { openQuickPanel } from "../../ui/QuickPanel.jsx";
@@ -40,7 +39,7 @@ function DeviceTile({ d, art, onOpen }) {
 
 /* Погода: слева «Погода» и город, справа градус, ниже состояние и источник (условие Gismeteo),
    под чертой — ближайшее дело на сегодня со ссылкой на расписание и «Заметки» */
-function WeatherCard({ schedule, onToday, onNotes }) {
+function WeatherCard({ schedule, onToday }) {
   const { w, city } = useHomeWeather();
   const now = w.now;
   const next = upcomingToday(schedule, 1)[0];
@@ -69,11 +68,6 @@ function WeatherCard({ schedule, onToday, onNotes }) {
         </span>
         <button type="button" className="nx-hd-link" onClick={onToday}>Расписание</button>
       </div>
-      {onNotes && (
-        <button type="button" className="nx-ghost-btn nx-hd-notes" onClick={onNotes}>
-          {Icon.doc({ c: C.text, s: 16 })} Заметки
-        </button>
-      )}
     </section>
   );
 }
@@ -95,7 +89,7 @@ export function HomeStatus({ devices }) {
 
 /* Под строкой статуса: главная кнопка «Добавить устройство» и две квадратные — «Найти устройство»
    (одно устройство в сети — зовём его сразу, иначе выбор в быстрых действиях) и «Общий буфер» (его настройки) */
-export function HomeActions({ devices, onAddDevice, onFind, onClip }) {
+export function HomeActions({ devices, onAddDevice, onFind }) {
   const findable = devices.filter((d) => d.real && !d.isSelf && d.online);
   return (
     <div className="nx-hd-actions">
@@ -108,19 +102,14 @@ export function HomeActions({ devices, onAddDevice, onFind, onClip }) {
           {Icon.pin({ c: C.text, s: 22 })}
         </button>
       )}
-      {onClip && (
-        <button type="button" className="nx-hd-sq nx-glass" aria-label="Общий буфер обмена" title="Общий буфер обмена" onClick={onClip}>
-          {Icon.copy({ c: C.text, s: 20 })}
-        </button>
-      )}
     </div>
   );
 }
 
 /* devices — уже с состоянием; art(d, высота) — значок устройства (deviceArt из Home.jsx);
    empty — что показать вместо списка (заготовка или «Устройств пока нет»);
-   activity — события ленты (null — не вошли); extra — что добавить под ассистентом (обновление ПК) */
-export function HomeDesktop({ devices, art, empty, activity, schedule, extra, onOpenDevice, onAllDevices, onActivity, onToday, onNotes, onAssistant }) {
+   quickActions — быстрые действия; extra — что добавить под ассистентом (обновление ПК) */
+export function HomeDesktop({ devices, art, empty, quickActions, schedule, extra, onOpenDevice, onAllDevices, onToday, onAssistant }) {
   const list = devices.slice(0, HOME_DESK_MAX);
   return (
     <div className="nx-hd-grid">
@@ -135,17 +124,9 @@ export function HomeDesktop({ devices, art, empty, activity, schedule, extra, on
             </div>
           )}
         </section>
-        {activity && (
-          <section className="nx-hd-card nx-glass nx-glass-subtle" aria-label="Активность" data-nosnippet>
-            <CardHead title="Активность" link="Вся активность" onLink={onActivity} />
-            {activity.length === 0
-              ? <div className="nx-hd-note">Здесь появятся события ваших устройств: подключения, файлы, сообщения.</div>
-              : <ActivityList items={activity} limit={3} />}
-          </section>
-        )}
+        {quickActions}
       </div>
       <div className="nx-hd-col">
-        <WeatherCard schedule={schedule} onToday={onToday} onNotes={onNotes} />
         <AssistantShortcut className="nx-hd-ai" onClick={onAssistant}>
           <span className="nx-hd-ai-ico" aria-hidden="true">{Icon.sparkle({ c: C.onFold, s: 20 })}</span>
           <span className="nx-hd-ai-text">
@@ -153,6 +134,7 @@ export function HomeDesktop({ devices, art, empty, activity, schedule, extra, on
             <span className="nx-hd-sub">Чем могу помочь?</span>
           </span>
         </AssistantShortcut>
+        <WeatherCard schedule={schedule} onToday={onToday} />
         {extra}
       </div>
     </div>

@@ -16,6 +16,7 @@
    передаются в copy:apk (см. там про minVersionCode), --new-key — разрешить смену ключа подписи.
    copy:apk проверяет APK (подпись, версия, debuggable, ключ) и не трогает опубликованный файл, если что-то не так.
    Обновление ставится поверх, только если APK подписан тем же ключом, что установленный. */
+import { checkOnce } from "./lib/release-runner.mjs";
 import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { publishWeb, readVersionJson } from "./web-bundle.mjs";
@@ -28,8 +29,8 @@ const release = existsSync(path("android/keystore.properties"));
 console.log(`\n▶ Выпуск NEXA: ${release ? "подписанный release (android/keystore.properties)" : "debug-сборка (keystore.properties нет) — только для тестирования, не для раздачи людям"}\n`);
 
 // 0) Проверки перед выпуском (scripts/release-check.mjs): SQL, тесты, линтер, уязвимые пакеты, база. Не прошли — выпуск стоп
-const checkFlags = ["--skip-audit", "--skip-db"].filter((f) => process.argv.includes(f)).join(" ");
-try { run(`node scripts/release-check.mjs ${checkFlags}`); } catch { process.exit(1); }
+checkOnce();
+if (process.env.NEXA_CANDIDATE && !release) throw Error("Для выпуска нужен подписанный APK.");
 
 // 1) Сайт для приложения → android/
 run("npm run build:android");
@@ -40,7 +41,8 @@ const studioJava = "C:\\Program Files\\Android\\Android Studio\\jbr";
 if (!env.JAVA_HOME && existsSync(studioJava)) env.JAVA_HOME = studioJava;
 // Явный путь .\gradlew.bat: Windows может не искать программы в текущей папке
 const gradlew = process.platform === "win32" ? ".\\gradlew.bat" : "./gradlew";
-run(`${gradlew} ${release ? "assembleRelease" : "assembleDebug"}`, { cwd: path("android"), env });
+const tasks = process.env.NEXA_CANDIDATE ? "testReleaseUnitTest assembleRelease" : release ? "assembleRelease" : "assembleDebug";
+run(gradlew + " " + tasks, { cwd: path("android"), env });
 
 // 3) APK и version.json → сайт
 const pass = ["--hard", "--soft", "--new-key"].filter((f) => process.argv.includes(f)).join(" ");
@@ -52,6 +54,6 @@ publishWeb({
   version: published.version, nativeMin: published.versionCode,
   stop: (msg) => { console.error(`
 ✖ ${msg}
-  APK выпущен, а веб-часть — нет. Исправьте и выпустите её: npm run release:web
-`); process.exit(1); },
+  APK собран, но архив OTA не готов.
+`); throw Error(msg); },
 });

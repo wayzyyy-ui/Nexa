@@ -10,6 +10,7 @@
      удачной сводке они уйдут в облако.
    Таблицы описаны в supabase/sync-tables.sql. */
 import { useEffect, useRef, useState } from "react";
+import { retryDelay, isTimeout } from "./net.js";
 import { supabase } from "./supabase.js";
 
 export const SAVE_DELAY_MS = 1000; // пауза после последнего изменения перед отправкой
@@ -361,9 +362,10 @@ export function syncErrorText(e) {
   if (e?.code === "nexa_rejected") return e.message;
   const msg = String(e?.message || "").toLowerCase();
   const code = String(e?.code || "");
-  if ((typeof navigator !== "undefined" && navigator.onLine === false) || msg.includes("failed to fetch") || msg.includes("network") || msg.includes("load failed")) {
-    return "Нет связи, работаем локально";
-  }
+  const kind = syncErrorKind(e);
+  if (kind === "offline") return "Нет сети, работаем локально";
+  if (kind === "network") return isTimeout(e) ? "Облако долго не отвечает" : "Нет ответа от облака, данные на устройстве";
+  if (kind === "auth") return "Проверьте вход в аккаунт";
   if (code === "42P01" || code === "PGRST205" || msg.includes("could not find the table") || msg.includes("does not exist")) {
     return "Облако ещё не настроено, работаем локально";
   }
@@ -374,7 +376,7 @@ export function syncErrorText(e) {
 }
 /* Что за ошибка — от этого зависит, повторять ли:
    offline — браузер знает, что сети нет: ждём события «online»;
-   network / server — повторяем сами несколько раз с паузами;
+   network — повторяем с растущими паузами, server — три повтора;
    auth / setup / denied — повтор не поможет: нужен вход или настройка облака;
    rejected — облако не приняло отдельные записи (остальное ушло) */
 export function syncErrorKind(e) {
@@ -382,14 +384,13 @@ export function syncErrorKind(e) {
   const code = String(e?.code || "");
   if (code === "nexa_rejected") return "rejected"; // облако не принимает саму запись — повтор не поможет
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
-  if (msg.includes("failed to fetch") || msg.includes("network") || msg.includes("load failed")) return "network";
+  if (isTimeout(e) || /failed to fetch|network|load failed|err_connection|fetch failed/.test(msg)) return "network";
   if (code === "42P01" || code === "PGRST205" || msg.includes("could not find the table") || msg.includes("does not exist")) return "setup";
-  if (msg.includes("jwt") || code === "PGRST301" || code === "401") return "auth";
+  if (msg.includes("jwt") || code === "PGRST301" || code === "PGRST303" || code === "401" || e?.status === 401) return "auth";
   if (code === "42501" || msg.includes("permission denied") || msg.includes("row-level security")) return "denied";
   return "server";
 }
-// Паузы перед повторами после сбоя: потом — только вручную или когда вернётся связь
-export const RETRY_DELAYS_MS = [3000, 10000, 30000];
+export { RETRY_DELAYS_MS } from "./net.js";
 // «Облако не приняло эти записи» — для строки состояния: какая запись и что с ней
 function rejectedError(ids, list, rows) {
   const first = list.find((i) => i.id === ids[0]);
@@ -438,19 +439,20 @@ export function useCloudList({ uid, table, value, setValue, toList, fromList, ro
 
   // Состояние + сколько ждёт отправки (по подтверждённым облаком версиям)
   const report = (st) => {
+    if (st?.ok) clearTimeout(retryTimer.current);
     if (st) lastStatus.current = st;
     if (!uid) return;
     const pending = pendingCount(toList(latest.current), readMeta(uid, table));
     status.current?.({ ...lastStatus.current, pending });
   };
-  // Сбой: сеть или сервер — повторяем с паузами (не больше RETRY_DELAYS_MS.length раз),
-  // остальное (нет входа, нет прав, облако не настроено) — повтор не поможет
+  // Постоянные ошибки доступа и данных не повторяем.
   const failed = (e) => {
     const kind = syncErrorKind(e);
     clearTimeout(retryTimer.current);
     let nextAt = null;
-    if ((kind === "network" || kind === "server") && attempts.current < RETRY_DELAYS_MS.length) {
-      const delay = RETRY_DELAYS_MS[attempts.current++];
+    const delay = retryDelay(kind, attempts.current);
+    if (delay != null) {
+      attempts.current++;
       nextAt = Date.now() + delay;
       retryTimer.current = setTimeout(() => setRetry((n) => n + 1), delay);
     }
@@ -468,14 +470,21 @@ export function useCloudList({ uid, table, value, setValue, toList, fromList, ro
 
   // Связь вернулась — сводим заново (заодно уйдёт всё, что накопилось без сети)
   useEffect(() => {
-    const again = () => { attempts.current = 0; setRetry((n) => n + 1); };
+    const again = () => { clearTimeout(retryTimer.current); attempts.current = 0; setRetry((n) => n + 1); };
     window.addEventListener("online", again);
-    return () => window.removeEventListener("online", again);
+    const onFocus = () => {
+      if (lastStatus.current.kind === "network" && attempts.current > 3 && navigator.onLine !== false) again();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => { window.removeEventListener("online", again); window.removeEventListener("focus", onFocus); };
   }, []);
 
   // При входе, после восстановления связи и при повторе: берём облако и сводим с локальным
   useEffect(() => {
     ready.current = false;
+    clearTimeout(timer.current);
+    pendingSend.current = null;
+    sendAgain.current = null;
     clearTimeout(retryTimer.current);
     if (!uid || !supabase) return;
     let cancelled = false;

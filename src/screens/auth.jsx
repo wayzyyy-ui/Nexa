@@ -440,8 +440,7 @@ export function AuthPanel({ onEscape, variant, initialStep = "email" }) {
   )}</>;
 }
 
-/* Экран первого запуска (макет 2026-10). Фон — рендер устройств (public/art/gate-dark|light.webp
-   под тему), справа «стеклянная» карточка (на телефоне — шторка снизу).
+/* Экран первого запуска: объёмные устройства на общем фоне и карточка входа.
    Шаг 1: знак NEXA, что это такое, «Войти» и круглая кнопка QR. Шаг 2: «Вход в NEXA» —
    почта и код (AuthPanel variant="gate") или вход по QR с другого устройства.
    Гостевого режима нет (решение автора): без входа в NEXA не попасть.
@@ -455,14 +454,12 @@ export function AuthGate({ onAbout, onAccounts }) {
   useEffect(() => { if (ext.phase !== "idle" && ext.purpose !== "link") setStep((s) => s || "email"); }, [ext.phase]);
   return (
     <div className="nx-auth-gate nx-scroll" role="dialog" aria-modal="true" aria-labelledby="nx-auth-title">
-      {/* Фон: две картинки, видна та, что под текущую тему (см. .nx-gate-scene в стилях) */}
-      <div className="nx-gate-scene" aria-hidden="true">
-        {/* На телефоне — свой вертикальный рендер (макет 2026-10), грузится только он */}
-        <picture className="nx-gate-dark"><source media={PHONE_MQ} srcSet="/art/gate-dark-m.webp" /><img src="/art/gate-dark.webp" alt="" draggable={false} /></picture>
-        <picture className="nx-gate-light"><source media={PHONE_MQ} srcSet="/art/gate-light-m.webp" /><img src="/art/gate-light.webp" alt="" draggable={false} /></picture>
-      </div>
+      <picture className="nx-gate-scene" aria-hidden="true">
+        <source media={PHONE_MQ} srcSet="/art/gate-mobile.png" />
+        <img src="/art/gate-desktop.png" alt="" draggable={false} fetchPriority="high" />
+      </picture>
       {/* Телефон: слово NEXA вверху экрана (2026-10-28) — на него «садится» логотип заставки запуска (bootLand) */}
-      <div className="nx-gate-top"><Logo bare h={34} color={C.gateText} /></div>
+      <div className="nx-gate-top"><Logo bare h={34} color={C.logo} /></div>
       <div className="nx-gate-card">
         {step ? (
           <div key="login" className="nx-pop nx-gate-login">

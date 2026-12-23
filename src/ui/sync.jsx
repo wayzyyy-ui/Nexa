@@ -33,11 +33,11 @@ export function SyncStatus({ online, uid, loading, pending, queued, text, nextAt
     dot = <Dot color={C.red} />;
     label = uid ? (total ? `Нет сети · ${changesWord(total)} ${waitWord(total)} отправки` : "Нет сети · данные на этом устройстве") : "Нет сети · всё сохраняется на этом устройстве";
   } else if (!uid) return null;
-  else if (loading && slow) { dot = <Spinner s={12} />; label = total ? `Синхронизируем · ждут: ${total}` : "Синхронизируем…"; }
+  else if (loading && slow && !text) { dot = <Spinner s={12} />; label = total ? `Синхронизируем · ждут: ${total}` : "Синхронизируем…"; }
   else if (text) {
     dot = <Dot color={C.red} />;
     label = [text, total ? `не отправлено: ${total}` : null, left != null ? `повтор через ${left} с` : null].filter(Boolean).join(" · ");
-    retry = gaveUp || left == null;
+    retry = gaveUp || left == null || left > 30;
   } else if (total && !loading && slow) { dot = <Spinner s={12} />; label = `Отправляем ${changesWord(total)}…`; }
   else return null;
 
@@ -79,10 +79,11 @@ export function SyncDetails({ online, uid, syncState, uploads, trash, onRetry, o
     if (!st) return ["Ещё не проверяли", C.mutedSoft];
     if (st.localOnly) return ["Только на этом устройстве — облако для расписания не настроено", C.mutedSoft];
     if (st.loading) return ["Синхронизируем…", C.muted];
-    if (st.text) return [`${st.text}${st.pending ? ` · ждут: ${st.pending}` : ""}${st.nextAt ? " · повторим сами" : st.gaveUp ? " · повторы кончились" : ""}`, C.red];
+    if (st.text) return [`${st.text}${st.pending ? ` · ждут: ${st.pending}` : ""}${st.nextAt ? " · повторим сами" : st.gaveUp ? " · нужна проверка" : ""}`, C.red];
     if (st.pending) return [`${changesWord(st.pending)} ${waitWord(st.pending)} отправки`, C.muted];
     return [`Сохранено в облаке${st.at ? ` · ${ruFmt({ hour: "2-digit", minute: "2-digit" }).format(new Date(st.at))}` : ""}`, C.green];
   };
+  const cloudDown = Object.values(syncState).some((st) => st?.kind === "network");
   const authLost = uid && Object.values(syncState).some((st) => st?.kind === "auth");
   return createPortal(
     <div className="nx-viewer" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "var(--scrim)" }}>
@@ -97,7 +98,7 @@ export function SyncDetails({ online, uid, syncState, uploads, trash, onRetry, o
           </button>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 14, color: C.text }}>
-          <Dot color={online ? C.green : C.red} /> {online ? "Сеть есть" : "Нет сети — работаем с данными на этом устройстве"}
+          <Dot color={online && !cloudDown ? C.green : C.red} /> {!online ? "Нет сети — работаем с данными на этом устройстве" : cloudDown ? "Сеть подключена, облако не отвечает" : "Сеть подключена"}
         </div>
         {!uid ? (
           <div style={{ fontSize: 13, color: C.muted, marginTop: 12, lineHeight: 1.5 }}>

@@ -19,15 +19,15 @@ function getUser(token) {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return null;
-  client ||= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  client ||= createClient(url, key, { global: { fetch: (url, opts) => fetch(url, { ...opts, signal: AbortSignal.timeout(6000) }) }, auth: { persistSession: false, autoRefreshToken: false } });
   return client.auth.getUser(token);
 }
 
-// Нужен ли вход: только если включено и сервер умеет проверять (иначе — как раньше)
+// Нужен ли вход: при включённой проверке сбой сервиса входа не даёт доступ
 export const authRequired = () => process.env.CHAT_REQUIRE_AUTH === '1';
 
 /* true — можно отвечать. Вход не требуется — всегда true. */
-export async function chatAllowed(req) {
+export async function chatAllowed(req, { reportUnavailable = false } = {}) {
   if (!authRequired()) return true;
   const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '');
   if (!token || token.length > 4096) return false;
@@ -36,13 +36,15 @@ export async function chatAllowed(req) {
   if (until && until > Date.now()) return true;
   try {
     const r = await getUser(token);
-    if (!r) return true; // сервер не настроен (нет ключей Supabase) — не запираем ассистента
+    if (!r || (r.error && (!r.error.status || r.error.status >= 500 || r.error.status === 429))) {
+      return reportUnavailable ? null : false;
+    }
     if (r.error || !r.data?.user) return false;
     if (seen.size > 2000) seen.clear();
     seen.set(h, Date.now() + OK_MS);
     return true;
   } catch {
     console.error('chat auth', 'fail');
-    return false;
+    return reportUnavailable ? null : false;
   }
 }

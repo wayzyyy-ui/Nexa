@@ -83,7 +83,7 @@ export function GlobalSearch({ files, chats = [], folders: allFolders = FOLDERS,
         {/* Строка ввода */}
         <div style={{
           display: "flex", alignItems: "center", gap: 12,
-          padding: "14px 16px", borderBottom: `1px solid ${C.border}`,
+          background: C.searchSurface, padding: "14px 16px", borderBottom: `1px solid ${C.border}`,
         }}>
           {Icon.search({ c: C.muted, s: 18 })}
           <input

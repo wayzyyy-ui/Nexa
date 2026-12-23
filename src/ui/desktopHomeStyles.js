@@ -91,10 +91,10 @@ button.nx-assistant-shortcut {
    Разметка — src/screens/home/desktop.jsx, классы nx-hd-*. Размеры в px (не в --mk): четыре размера текста —
    заголовок страницы 64, заголовок карточки 17 жирный, текст 14, подписи 12–13. Телефон не затронут. */
 @media ${DESKTOP_MQ} {
-  .ng-home-desktop .nx-home-title { font-size: 64px !important; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 28px; }
+  .ng-home-desktop .nx-home-title { font-size: clamp(32px, 3.2vw, 48px) !important; font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 28px; }
   /* Свои кнопки Главной: без оформления браузера, дальше — каждой своё */
   :is(.nx-hd-dev, .nx-hd-ai, .nx-hd-wx-main, .nx-hd-link) { appearance: none; font: inherit; color: var(--text); text-align: left; border: 0; background: none; padding: 0; margin: 0; }
-  .nx-hd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .nx-hd-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(255px, 1fr); gap: 16px; align-items: start; }
   .nx-hd-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .nx-hd-card { border-radius: 20px; padding: 20px; box-sizing: border-box; font-size: 14px; line-height: 1.4; }
   .nx-hd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
@@ -120,10 +120,6 @@ button.nx-assistant-shortcut {
   .nx-hd-dev.is-add { border-style: dashed; background: transparent; }
   .nx-hd-dev.is-add .nx-hd-dev-name { font-weight: 600; }
 
-  /* Активность: строки из общего ActivityList (текст 14, подписи 12) — плотнее */
-  .nx-hd-card .nx-act-row { padding: 8px 0 !important; }
-  .nx-hd-card .nx-act-row:last-child { padding-bottom: 0 !important; }
-
   /* Погода */
   .nx-hd-wx-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; cursor: pointer; border-radius: 12px; }
   .nx-hd-wx-main:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
@@ -146,10 +142,7 @@ button.nx-assistant-shortcut {
   .nx-hd-ai-ico { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     background: linear-gradient(135deg, var(--blue), color-mix(in srgb, var(--blue) 55%, var(--mint))); }
   .nx-hd-ai-text { flex: 1; min-width: 0; }
-  /* Шаг 2 — сцена: складка фоном всей Главной (FoldScene), вершины вдоль нижнего края окна, за карточками.
-     Лежит по краям .ng-home (а не .ng-home-desktop — у того ширина ограничена), не ловит нажатия */
   .ng-home { min-height: calc(100vh - var(--tb-h, 0px)); box-sizing: border-box; }
-  .nx-hd-scene { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: min(36vh, 430px); z-index: -1; pointer-events: none; display: block; }
   .ng-home-desktop { position: static; }
   /* Обычный блюр, без слоёв жидкого стекла. */
   .nx-hd-card.nx-glass { --g-alpha: 0.2; --g-blur: 12px; }
@@ -223,7 +216,17 @@ button.nx-assistant-shortcut {
   .ng-home { padding: 24px 32px 40px 32px !important; }
   .ng-home-desktop { max-width: none; margin: 0; }
   .ng-home-desktop .nx-home-title { margin: 0 0 6px; }
-  .nx-hd-grid { max-width: 1480px; }
+  .nx-hd-grid { max-width: 1280px; gap: 24px; }
+  .nx-hd-card { border-radius: 28px; }
+  .ng-home-desktop .nx-home-quick h2 { margin: 6px 0 12px; font-size: 18px; }
+  .ng-home-desktop .nx-home-quick > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ng-home-desktop .nx-home-quick button { display: grid; justify-items: center; align-content: center; gap: 8px;
+    min-height: 78px; padding: 8px 4px; border-radius: 24px; border: 1px solid var(--surface-line);
+    background: var(--weather-surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .ng-home-desktop .nx-home-quick button:is(:hover, :focus-visible) { border-color: var(--mint); }
+  .ng-home-desktop .nx-home-quick button:first-child { background: var(--mint-dark); }
+  @media (max-width: 1080px) { .nx-hd-grid { grid-template-columns: minmax(0,1fr); } }
+
   .nx-hd-status { font-size: 14px; color: var(--muted); margin: 0 0 20px; }
   .nx-hd-actions { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; }
   :is(.nx-hd-add, .nx-hd-sq) { appearance: none; border: 0; font: inherit; margin: 0; cursor: pointer; }
@@ -250,7 +253,7 @@ button.nx-assistant-shortcut {
 /* ═══ Правки по макету 2026-11-13 (компьютер) ═══ */
 @media ${DESKTOP_MQ} {
   /* Цвет задаёт состояние, прозрачность применяется к заливке, а не к тексту. */
-  .nx-hd-devs { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .nx-hd-devs { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 16px; }
   .nx-hd-dev { height: 72px; padding: 0 28px 0 24px; gap: 16px; border-radius: 999px;
     border: 1px solid var(--surface-line);
     background: color-mix(in srgb, var(--device-off) 44%, transparent);

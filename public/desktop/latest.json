@@ -1,11 +1,11 @@
 {
-  "version": "0.21.0",
-  "notes": "- Обновление 0.21.0\n- Добавилось: друзья с NEXA ID, приглашениями и передачей файлов; быстрый доступ к друзьям слева\n- Добавилось: второй аккаунт, быстрое переключение и выход через меню профиля\n- Улучшилось: Главная телефона, «Сегодня» и подключение на компьютере обновлены по новым макетам\n- Улучшилось: быстрые действия на Главной и создание заметки прямо в «Сегодня»\n- Улучшилось: автоматический обмен буфером при включённой синхронизации, с учётом ограничений системы\n- Починилось: заметки прокручиваются только при необходимости, кнопка «Назад» остаётся доступной, текст карточек увеличен\n- Починилось: затухание быстрых действий ассистента следует за прокруткой, вкладки подключения имеют одинаковую высоту\n- Починилось: подключение Google Календаря при большом фото профиля и обновление истёкшего входа\n- Починилось: настройки Android сохраняются при обновлениях; после установки приложение возвращается на экран или предлагает открыть его из уведомления",
-  "pub_date": "2026-12-03T10:13:45.603Z",
+  "version": "0.21.1",
+  "notes": "- Обновление 0.21.1\n- Улучшилось: обновления Windows. Если у вас версия 0.21.0 или старше, один раз скачайте установщик с https://nexa-link.ru и установите поверх текущей версии. Дальше обновляться можно из приложения.\n- Добавилось: на экране «Сегодня» для ПК можно открыть всё расписание по датам и перейти к нужному дню.\n- Улучшилось: на ПК календарь, дела, заметки, погода и друзья собраны на одном экране «Сегодня».\n- Улучшилось: на Главной убраны декоративные пирамиды и блок «Активность». На ПК состояние связи доступно в быстрых действиях.\n- Улучшилось: экран входа получил новые объёмные иллюстрации для компьютера и телефона.\n- Добавилось: в разделе «Друзья» можно скопировать свой NEXA ID.\n- Починилось: если сеть подключена, а облако не отвечает, приложение продолжает попытки синхронизации и показывает, что ещё ждёт отправки.\n- Починилось: после возврата в приложение восстанавливается связь с другими устройствами.\n- Починилось: ассистент лучше справляется с задержками и сбоями входа, сообщает о лимитах и предлагает повторить вопрос при обрыве связи.",
+  "pub_date": "2026-12-23T13:23:38.345Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUc1VnSFdoVW85WStQWDJZZmdkSm1zQUR1b0NXK2xMemlmS0lwZGY3VlVpNjJPb0U4M0pYNHdnZU54d0ptdHV5U2pwMm82c2krc1NLRDJ0WjRkcnZGMlllNUpHVjBZWVF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MjkyODI1CWZpbGU6TkVYQV8wLjIxLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMjEuMApmOC9wTWxTSjBOd2RlTXErZHBVU2ROa0dFbnNsQURWUUNNSXJWZlVnVHVrbGRwdFUzMTdTdTdzVm0rekNSZzFFLzNyUXQ4aktjck10THVYTnRMTkxCdz09Cg==",
-      "url": "https://nexa-link.ru/nexa-setup.exe?v=0.21.0"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRT3p2SExrMjBFL0wrSHM4WUhnYWk5M0Q4K29sT0tROFA0azdqMTliS1M4dGtmaXFvLzlUKzdMb2ZZWDdzSW9Eb0lmWnpva2tKaGlXWC9zazBwNGd2UzQ2RElnUjA5MWdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDMyMjE3CWZpbGU6TkVYQV8wLjIxLjFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMjEuMQp6YTcrekNMTi9IWmxVdHFCRHNPdVhJWEZqQms0Z2tHRUZ4akJnRzF2Y2JwSCtpdmhtZmpEeDE1LzZONzdwdmlkSWxKazdRUStQbGhrV3M2RGxMdktBQT09Cg==",
+      "url": "https://nexa-link.ru/nexa-setup.exe?v=0.21.1"
     }
   }
 }

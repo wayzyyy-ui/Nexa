@@ -174,6 +174,7 @@ export const TimeDate = memo(function TimeDate() {
   <div className="ng-timedate">
     <div className="nx-td-time">{time}</div>
     <div className="nx-td-date">{date}</div>
+    <span className="nx-td-local">Локальное время</span>
     <div className="nx-td-date-long">{DATE_LONG_FMT.format(now)}</div>
   </div>
   );

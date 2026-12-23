@@ -55,7 +55,7 @@ try {
   check("своё приглашение создано", !invitation.error);
   const id = invitation.rows[0].id;
   const file = "00000000-0000-0000-0002-000000000001", foreignFile = "00000000-0000-0000-0002-000000000002";
-  await db.query("insert into files values ($1,$2,'A.txt',$2 || '/a'),($3,$4,'C.txt',$4 || '/c')", [file, A, foreignFile, C]);
+  await db.query("insert into files values ($1,$2::uuid,'A.txt',$2::text || '/a'),($3,$4::uuid,'C.txt',$4::text || '/c')", [file, A, foreignFile, C]);
   await db.query("insert into storage.objects(bucket_id,name) values ('nexa-files',$1),('nexa-files',$2)", [`${A}/a`, `${C}/c`]);
   check("ожидающее приглашение не даёт отправлять файлы", !!(await as(A, "select nexa_share_file($1,$2)", [B, file])).error);
   check("третьему человеку недоступно", (await as(C, "select * from friendships")).rows.length === 0);
@@ -89,4 +89,15 @@ try {
   check("лимит 200 связей", !!(await as(A, "insert into friendships(recipient) values ($1)", [target])).error);
   console.log(`Друзья: ${count} проверок пройдено`);
 } catch (error) { console.error(error); process.exitCode = 1; }
-finally { await db?.end(); await server.stop(); }
+finally {
+  try { await db?.end(); } catch (error) { console.error(error); process.exitCode = 1; }
+  try { await server.stop(); } catch (error) {
+    // На Windows процесс уже остановлен, но антивирус может ещё держать временную папку.
+    if (!server.process && ["EBUSY", "EPERM", "ENOTEMPTY"].includes(error.code)) {
+      try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); }
+      catch { console.warn("Временная папка Postgres занята; проверки завершены"); }
+    } else { console.error(error); process.exitCode = 1; }
+  }
+}
+// async-exit-hook у embedded-postgres сбрасывает exitCode при beforeExit.
+process.exit(process.exitCode || 0);

@@ -1,4 +1,4 @@
-// Лента «Активность»: блок на Главной и отдельный экран
+// Лента «Активность»: экран событий на телефоне
 import { useState, useEffect } from "react";
 import { C, T } from "../ui/theme.js";
 import { Icon } from "../ui/icons.jsx";
@@ -18,11 +18,10 @@ export const ACTIVITY_ICON = {
 };
 
 // Список событий: значок в квадратике, подпись, время справа
-export function ActivityList({ items, limit }) {
-  const list = limit ? items.slice(0, limit) : items;
+function ActivityList({ items }) {
   return (
     <div>
-      {list.map((it, i) => {
+      {items.map((it, i) => {
         const tone = it.kind === "disconnect" ? C.mutedSoft : it.kind === "connect" ? C.green : C.mint;
         return (
           <div key={it.id} className={`nx-act-row${i === 0 ? " nx-pop" : ""}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: i ? `1px solid ${C.border}` : "none" }}>
@@ -38,25 +37,6 @@ export function ActivityList({ items, limit }) {
         );
       })}
     </div>
-  );
-}
-
-// Компактный блок на Главной: последние 4 события и «Вся активность»
-export function ActivityBlock({ items, onOpen }) {
-  return (
-    <section aria-label="Активность" style={{ border: `1px solid ${C.border}`, borderRadius: 18, padding: "14px 18px 6px", background: C.bg, textAlign: "left" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 4 }}>
-        <span style={{ fontSize: 16, fontWeight: 500 }}>Активность</span>
-        <button type="button" className="nx-link-btn" aria-label="Вся активность" onClick={onOpen} style={{
-          ...btnReset, fontSize: 13, color: C.mutedSoft, borderBottom: `1px solid ${C.borderStrong}`, paddingBottom: 2,
-        }}>
-          Вся активность →
-        </button>
-      </div>
-      {items.length === 0
-        ? <div style={{ fontSize: 13, color: C.mutedSoft, padding: "10px 0 12px" }}>Здесь появятся события ваших устройств: подключения, файлы, поиск.</div>
-        : <ActivityList items={items} limit={4} />}
-    </section>
   );
 }
 

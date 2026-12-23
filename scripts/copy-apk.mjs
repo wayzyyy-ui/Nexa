@@ -27,6 +27,7 @@ import { createHash } from "node:crypto";
 import { execFileSync, execSync } from "node:child_process";
 import { copyFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { updateFile } from "./lib/release-runner.mjs";
 import { readNotes } from "./web-bundle.mjs";
 
 const root = new URL("..", import.meta.url);
@@ -110,7 +111,7 @@ const notes = readNotes();
 
 // 5) Минимальная версия, которой ещё можно пользоваться (как раньше в release-android.mjs):
 //    по умолчанию — предыдущий выпуск; --hard — только новая; --soft — прежняя минимальная
-const versionFile = path("public/version.json");
+const versionFile = updateFile("version.json");
 const prev = existsSync(versionFile) ? JSON.parse(readFileSync(versionFile, "utf8")) : {};
 if (prev.versionCode >= versionCode) console.warn(`⚠ На сайте уже версия ${prev.version} (${prev.versionCode}). Поднимите "version" в package.json и соберите заново — иначе приложения не увидят обновления.`);
 if (prev.signer && signer && prev.signer !== signer) {
@@ -146,7 +147,7 @@ if (prev.signer && prev.signer !== signer && !arg("--new-key")) {
 }
 
 // 7) На сайт
-copyFileSync(apk.file, path("public/nexa.apk"));
+copyFileSync(apk.file, updateFile("nexa.apk"));
 // Блок web (обновление веб-части, scripts/web-bundle.mjs) не трогаем — его пишет release:android / release:web
 const info = { version, versionCode, minVersionCode, apkUrl: `/nexa.apk?v=${versionCode}`, url: "/nexa.apk", size, sha256, signer, notes, ...(prev.web ? { web: prev.web } : {}),
   // Блок приложения для ПК пишет только release:desktop — здесь переносим как был

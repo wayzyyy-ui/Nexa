@@ -69,10 +69,10 @@ export function ScreenFriends({ friends, initialQuery = "", name = "", files = [
         <input aria-label="Имя для друзей" value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} placeholder="Ваше имя" />
         <button disabled={busy || friends.setup || !displayName.trim()}>Включить</button>
       </form>
-    </section> : <div className="nx-friends-id"><span>Ваш NEXA ID: <strong>{friends.profile.nexa_id}</strong></span><button onClick={async () => { const ok = await clipboardWrite(friends.profile.nexa_id); setMessage(ok === false ? "Не удалось скопировать" : "NEXA ID скопирован — отправьте его другу"); }}>Скопировать</button></div>}
+    </section> : <div className="nx-friends-id"><span>Ваш NEXA ID: <strong>{friends.profile.nexa_id}</strong></span><button type="button" aria-label="Скопировать NEXA ID" title="Скопировать NEXA ID" onClick={async () => { const ok = await clipboardWrite(friends.profile.nexa_id); setMessage(ok === false ? "Не удалось скопировать" : "NEXA ID скопирован — отправьте его другу"); }}>{Icon.copy({ c: "currentColor", s: 18 })}</button></div>}
     {friends.profile && <section className="nx-friends-card">
       <h2>Найти друга</h2><form className="nx-friends-search" onSubmit={find}>
-        <input aria-label="Имя или NEXA ID" value={query} disabled={busy} maxLength={60} placeholder="Имя или NEXA ID — минимум 3 символа" onChange={(e) => { setQuery(e.target.value); ++request.current; setResults(null); }} />
+        <input aria-label="Имя или NEXA ID" value={query} disabled={busy} maxLength={60} placeholder="Имя или ID, от 3 знаков" onChange={(e) => { setQuery(e.target.value); ++request.current; setResults(null); }} />
         <button disabled={busy || query.trim().length < 3}>Найти</button>
       </form>
       {results?.length === 0 && <p>Никого не нашли. Попросите друга открыть этот раздел и прислать свой NEXA ID.</p>}

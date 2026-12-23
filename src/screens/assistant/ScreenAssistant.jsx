@@ -6,7 +6,8 @@ import { C, PHONE_MQ, readTheme, switchTheme, T } from "../../ui/theme.js";
 import { Icon } from "../../ui/icons.jsx";
 import { liveAbort, useLiveChatId, isPartial, live, setLiveAbort, liveSet, STREAM_FLUSH_MS } from "../../lib/live.js";
 import { btnReset } from "../../ui/base.jsx";
-import { authHeaders } from "../../lib/supabase.js";
+import { assistantRequest } from "../../lib/assistantRequest.js";
+import { supabase } from "../../lib/supabase.js";
 import { QuickPanel } from "../../ui/QuickPanel.jsx";
 import { ScrollFade } from "../../ui/ScrollFade.jsx";
 import { ChatHistory, assistantSuggestions } from "./ChatHistory.jsx";
@@ -416,7 +417,7 @@ useEffect(() => {
     let fullText = '';
     let timer = 0;
     /* Сторож тишины: от сервера ничего (ни ответа, ни нового куска) ANSWER_IDLE_MS — обрываем сами.
-       Сервер сам переключает модели через 12 с, так что столько молчать он не должен: это «висящая» сеть */
+       Сервер сам переключает модели через 9 с, так что столько молчать он не должен: это «висящая» сеть */
     let idle = 0, timedOut = false;
     const kick = () => { clearTimeout(idle); idle = setTimeout(() => { timedOut = true; ctl.abort(); }, ANSWER_IDLE_MS); };
 
@@ -466,26 +467,27 @@ useEffect(() => {
 
       // На сайте — /api/chat, в приложении — полный адрес (см. src/native.js)
       kick();
-      const res = await fetch(API_CHAT_URL, {
-        method: 'POST',
-        // Ключ входа: сервер требует его, когда в Vercel включено CHAT_REQUIRE_AUTH (api/_lib/user.js)
-        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify({ message: text, history, ...(attachment ? { attachment } : {}), ...(memoryPick.length ? { memory: memoryPick } : {}) }),
-        signal: ctl.signal,
-      });
+      const res = await assistantRequest(supabase?.auth, API_CHAT_URL, {
+        message: text, history, ...(attachment ? { attachment } : {}), ...(memoryPick.length ? { memory: memoryPick } : {}),
+      }, ctl.signal, uid);
 
       if (!res.ok) {
         // Сервер присылает понятный текст ошибки, достаём его
         let serverMsg = '';
         try { serverMsg = (await res.json()).error; } catch {}
         const err = new Error('server');
-        err.userMessage = serverMsg || `Ошибка сервера (${res.status})`;
+        err.userMessage = (typeof serverMsg === "string" && serverMsg) || (res.status === 401 ? "Войдите в аккаунт заново."
+          : res.status === 429 ? "Достигнут лимит запросов. Повторите позже."
+          : res.status >= 500 ? "Ассистент временно недоступен. Повторите через минуту." : "Не удалось отправить вопрос.");
         throw err;
       }
 
       // Читаем ответ кусками. Показываем пачками раз в STREAM_FLUSH_MS:
       // первый кусок — сразу, следующие собираются и выводятся вместе
       kick();
+      if (!res.body || res.headers.get("content-type")?.includes("text/html")) {
+        throw Object.assign(new Error("response"), { userMessage: "Сервис не вернул ответ. Проверьте подключение и повторите вопрос." });
+      }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       const show = () => { timer = 0; liveSet({ text: fullText.split(STREAM_CUT_MARK)[0] }); };
@@ -516,7 +518,7 @@ useEffect(() => {
       } else if (!error.userMessage && navigator.onLine === false) {
         finish(attachment ? 'Нет связи — вопрос с файлом не отправлен.' : 'Нет связи — вопрос не отправлен.', true);
       } else {
-        finish(error.userMessage || 'Ошибка соединения с сервером.', true);
+        finish(error.userMessage || 'Не удалось связаться с ассистентом. Проверьте сеть и нажмите «Повторить».', true);
       }
     }
   };
@@ -636,9 +638,8 @@ useEffect(() => {
   // Название диалога из вопроса: переносы и лишние пробелы → один пробел, до 40 знаков
   const chatTitle = (t) => { const s = t.replace(/\s+/g, " ").trim(); return s.length > 40 ? s.slice(0, 40) + "…" : s; };
   // Два быстрых нажатия (Enter + кнопка, двойное касание) — одна отправка
-  const sendLock = useRef(0);
+  const sendLock = useRef(null);
   const sendMessage = async (preset, suggested = false) => {
-    if (Date.now() - sendLock.current < 400) return;
     // Вложение: пока готовится или с ошибкой — не отправляем; готово — уходит с вопросом.
     // Без текста — просим краткое содержание
     if (att && att.status !== "ready") return;
@@ -647,7 +648,8 @@ useEffect(() => {
     const automatic = suggested || !question;
     const text = question || (withFile ? "Кратко перескажи этот файл" : "");
     if (!text || isLoading) return;
-    sendLock.current = Date.now();
+    if (sendLock.current?.text === text && Date.now() - sendLock.current.at < 400) return;
+    sendLock.current = { text, at: Date.now() };
 
     // Сначала проверяем, не команда ли это (с файлом — это всегда вопрос по файлу)
     // Порядок: память → правила → NEXA mini-1 (своя нейросеть) → Gemini. Mini не загрузилась или не уверена — вопрос уходит в Gemini

@@ -31,13 +31,15 @@ const SIGNED_PREFIX = '/storage/v1/object/sign/nexa-files/';
    Порядок выбран по замеру 2026-10-20: 3.6-flash — первые слова за 1–2 с;
    3.1-flash-lite — быстрая, но часто перегружена; псевдоним — последний запасной */
 const MODELS = ['gemini-3.6-flash', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
-// Сколько ждём первых слов от модели, прежде чем попробовать следующую (у последней — без ограничения)
-const FIRST_WORDS_MS = 12000;
+// Сколько ждём первых слов от модели, прежде чем попробовать следующую (включая последнюю)
+const FIRST_WORDS_MS = 9000;
 // Пометка «ответ оборвался на сервере»: два невидимых разделителя (U+2063) + понятный текст.
 // Приложение (ScreenAssistant) ищет разделители и сохраняет ответ как оборванный, с «повторить»
 const STREAM_CUT = String.fromCharCode(0x2063, 0x2063) + '\n\n(ответ оборвался, нажмите "повторить")';
 // Ошибки, при которых пробуем следующую модель: нет модели, перегружена, сбой у Google, лимит именно этой модели
-const NEXT_MODEL_STATUS = [404, 429, 500, 503];
+const NEXT_MODEL_STATUS = [404, 408, 429, 500, 502, 503, 504];
+const temporary = (e) => NEXT_MODEL_STATUS.includes(e?.status) || e?.status === 'slow' ||
+  e?.name === 'TimeoutError' || /fetch failed|network error|ECONNRESET|ETIMEDOUT/i.test(String(e?.message || ''));
 
 // Настройки ответа: temperature ниже — меньше фантазий,
 // maxOutputTokens — потолок длины, чтобы не было «простыней»
@@ -175,12 +177,14 @@ export default async function handler(req, res) {
   // с файлом — ещё LIMIT_FILES_PER_HOUR в час. Все правила — одним заходом (одновременно)
   const who = clientKey(req);
   // Вход (когда включён CHAT_REQUIRE_AUTH, api/_lib/user.js) — проверяется вместе с лимитами, без лишнего ожидания
-  const [signedIn, [perMinute, perDay, perFiles = true]] = await Promise.all([chatAllowed(req), allowEach([
+  const [signedIn, [perMinute, perDay, perFiles = true]] = await Promise.all([chatAllowed(req, { reportUnavailable: true }), allowEach([
     [`chat:m:${who}`, LIMIT_PER_MINUTE, 60], [`chat:d:${who}`, LIMIT_PER_DAY, 86400],
     ...(hasAttachment ? [[`chat:f:${who}`, LIMIT_FILES_PER_HOUR, 3600]] : []),
   ])]);
+  if (signedIn === null) return res.status(503).json({ error: 'Сервис входа временно недоступен. Повторите через минуту.' });
   if (!signedIn) return res.status(401).json({ error: 'Войдите в аккаунт, чтобы спросить ассистента' });
-  if (!perMinute || !perDay) {
+  if (!perDay) return res.status(429).json({ error: 'Достигнут дневной лимит вопросов. Попробуйте позже.' });
+  if (!perMinute) {
     res.setHeader('Retry-After', '60');
     return res.status(429).json({ error: 'Слишком много вопросов подряд — подождите минуту' });
   }
@@ -239,7 +243,11 @@ export default async function handler(req, res) {
           // Первые слова (пустые служебные куски пропускаем)
           for (;;) {
             const step = await within(it.next());
-            if (step.done || step.value?.text) { clearTimeout(timer); goodThinking.set(model, i); return { it, first: step.done ? '' : step.value.text }; }
+            if (step.value?.promptFeedback?.blockReason || ["SAFETY", "BLOCKLIST", "PROHIBITED_CONTENT", "RECITATION"].includes(step.value?.candidates?.[0]?.finishReason)) {
+              throw Object.assign(new Error("blocked"), { status: 422 });
+            }
+            if (step.done) throw Object.assign(new Error('empty'), { status: 502 });
+            if (step.value?.text) { clearTimeout(timer); goodThinking.set(model, i); return { it, first: step.value.text }; }
           }
         } catch (e) {
           clearTimeout(timer);
@@ -256,11 +264,11 @@ export default async function handler(req, res) {
       const last = m === MODELS.length - 1;
       if (!last && (restUntil.get(MODELS[m]) || 0) > Date.now()) continue; // недавно отказала — сразу к следующей
       try {
-        started = await startModel(MODELS[m], last ? 0 : FIRST_WORDS_MS);
+        started = await startModel(MODELS[m], FIRST_WORDS_MS);
         restUntil.delete(MODELS[m]);
         break;
       } catch (e) {
-        if (last || !(e?.status === 'slow' || NEXT_MODEL_STATUS.includes(e?.status))) throw e;
+        if (clientGone || last || !temporary(e)) throw e;
         restUntil.set(MODELS[m], Date.now() + (REST_MS[e?.status] || 60000));
         console.error('Gemini model fallback:', m, e?.status); // в журнал — только номер модели и код
       }
@@ -281,14 +289,18 @@ export default async function handler(req, res) {
     console.error('Gemini API error:', error?.status || error?.code || error?.name || 'unknown');
     if (!res.headersSent) {
       const status = error?.status;
-      if (hasAttachment && status === 400) {
+      if (status === 422) {
+        res.status(422).json({ error: 'Модель не смогла ответить. Попробуйте переформулировать вопрос.' });
+      } else if (hasAttachment && status === 400) {
         res.status(422).json({ error: 'Не получилось прочитать файл — возможно, он повреждён или защищён паролем' });
       } else if (hasAttachment && (status === 413 || /token|exceed|too large/i.test(String(error?.message || '')))) {
         res.status(413).json({ error: 'Файл слишком большой для ассистента — сократите его или разделите' });
-      } else if (status === 503) {
+      } else if (status === 'slow') {
+        res.status(504).json({ error: 'Ассистент не успел ответить. Повторите вопрос.' });
+      } else if (status !== 429 && temporary(error)) {
         res.status(503).json({ error: 'AI перегружен, попробуйте через минуту' });
       } else if (status === 429) {
-        res.status(429).json({ error: 'Лимит исчерпан, попробуйте завтра' });
+        res.status(429).json({ error: 'Лимит модели исчерпан, попробуйте позже' });
       } else {
         res.status(500).json({ error: 'Ошибка при обращении к AI' });
       }
@@ -407,7 +419,8 @@ async function noteMode(req, res) {
 
   const who = clientKey(req);
   const lim = suggest ? NOTE_LIMITS.suggest : NOTE_LIMITS.task, kind = suggest ? 's' : 't';
-  const [signedIn, [perMinute, perDay]] = await Promise.all([chatAllowed(req), allowEach([[`note:${kind}:m:${who}`, lim.m, 60], [`note:${kind}:d:${who}`, lim.d, 86400]])]);
+  const [signedIn, [perMinute, perDay]] = await Promise.all([chatAllowed(req, { reportUnavailable: true }), allowEach([[`note:${kind}:m:${who}`, lim.m, 60], [`note:${kind}:d:${who}`, lim.d, 86400]])]);
+  if (signedIn === null) return res.status(503).json({ error: 'Сервис входа временно недоступен. Повторите через минуту.' });
   if (!signedIn) return res.status(401).json({ error: 'Войдите в аккаунт, чтобы пользоваться ИИ в заметках' });
   if (!perMinute || !perDay) {
     res.setHeader('Retry-After', '60');
@@ -442,7 +455,7 @@ ${body}
           if (gone) throw e;
           const slow = ctrl.signal.aborted;
           if (e?.status === 400 && i < THINKING_TRIES.length - 1) continue; // эта модель не понимает настройку «обдумывания»
-          if (!(slow || NEXT_MODEL_STATUS.includes(e?.status)) || m === MODELS.length - 1) throw Object.assign(e, { slow });
+          if (!(slow || temporary(e)) || m === MODELS.length - 1) throw Object.assign(e, { slow });
           console.error('Gemini note fallback:', m, e?.status || 'slow');
           break; // следующая модель
         } finally { clearTimeout(timer); }

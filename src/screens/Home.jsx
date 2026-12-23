@@ -6,12 +6,11 @@ import { Icon } from "../ui/icons.jsx";
 import { deviceStatus } from "../lib/devices.js";
 import { EmptyState, StateButton, btnReset, Logo } from "../ui/base.jsx";
 import { QuickBtn } from "../ui/QuickPanel.jsx";
-import { FoldScene } from "../ui/backdrop.jsx";
 import { ReceivedTag } from "../ui/FileViewer.jsx";
 import { UpdateCard, InstallBanner, DesktopAppPill } from "../ui/install.jsx";
 import { isDesktop } from "../native.js";
 import { HomeDesktop, HomeStatus, HomeActions } from "./home/desktop.jsx";
-import { HomeWeatherCard, HomeNextCard, DevicePager, device3d, ExpStorage, ExpBlobs, useExpUi, FitName } from "./home/widgets.jsx";
+import { HomeWeatherCard, HomeNextCard, DevicePager, device3d, ExpStorage, useExpUi, FitName } from "./home/widgets.jsx";
 
 /* ---------- 5. ЭКРАНЫ ---------- */
 // Карточка одного устройства — для мобильной 2×2 сетки.
@@ -224,7 +223,6 @@ export function LinkPulse({ p, onDone }) {
 // update — вышла новая версия приложения (баннер «Обновить», только в приложении)
 // loading — устройства аккаунта ещё грузятся из облака
 // «Найти» на карточках не показываем — оно на экране устройства (быстрые действия)
-// activityBlock — компактная лента «Активность» (только у вошедшего)
 /* Плашка устройства (компьютер и экран «Все устройства»): «таблетка» во всю ширину,
    слева рисунок устройства, справа точка статуса; заливка цветом статуса */
 export function DeviceRow({ d, received, onOpen }) {
@@ -247,11 +245,10 @@ export function DeviceRow({ d, received, onOpen }) {
 
 // schedule — дела (погода и ближайшие дела на Главной, макет 2026-10-27), files — для «Хранилища»
 // экспериментального интерфейса, onOpenCategory — открыть категорию «Медиа»
-export function ScreenHome({ devices, received = {}, update, onUpdateLater, loading, activityBlock, onNavigate, onOpenDevice, onAddDevice, onAbout, onAllDevices, onSearch, bell, schedule = [], files = [], onOpenCategory, onNotes, activity = null, onActivity, onFind, onClip, onUploadFiles }) {
+export function ScreenHome({ devices, received = {}, update, onUpdateLater, loading, onNavigate, onOpenDevice, onAddDevice, onAbout, onAllDevices, onSearch, bell, schedule = [], files = [], onOpenCategory, onNotes, onFind, onClip, onUploadFiles }) {
   const exp = useExpUi(); // экспериментальный интерфейс телефона (Настройки → «Внешний вид»)
   const toToday = () => onNavigate("today");
-  // Сколько устройств сейчас в сети — для счётчика рядом с заголовком
-  const onlineCount = devices.filter((d) => d.online || d.isSelf).length;
+
 
   // Пустой список. Пока грузим из облака — вместо «Устройств пока нет» заготовка строк
   const empty = devices.length === 0 && (loading ? <DevicesSkeleton /> : (
@@ -264,6 +261,18 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
       }
     />
   ));
+
+  const quickActions = (
+    <section className="nx-home-quick" aria-label="Быстрые действия">
+      <h2>Быстрые действия</h2>
+      <div>
+        <button onClick={onUploadFiles}>{Icon.doc({ c: C.mint, s: 24 })}<span>Файл</span></button>
+        <button onClick={() => onNavigate("files")}>{Icon.folder({ c: C.text, s: 24 })}<span>Хранилище</span></button>
+        <button onClick={onClip}>{Icon.copy({ c: C.text, s: 21 })}<span>Буфер обмена</span></button>
+        <button onClick={onNotes}>{Icon.doc({ c: C.text, s: 24 })}<span>Заметки</span></button>
+      </div>
+    </section>
+  );
 
   // Кнопка ассистента на мобильной главной.
   const aiPill = (cls) => (
@@ -285,46 +294,34 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
       <div className="ng-home-desktop">
         {/* Заголовок раздела, как у «Сегодня» и «Медиа» (2026-11-03: знак и NEXA переехали в боковое меню) */}
         <div className="ng-display nx-page-title nx-home-title">Главная</div>
-        {/* Макет 2026-11-12: строка статуса из настоящих данных, главная кнопка и две быстрые */}
+        {/* Макет 2026-11-12: строка статуса из настоящих данных, добавление и поиск устройства */}
         <HomeStatus devices={devices} />
-        <HomeActions devices={devices} onAddDevice={onAddDevice} onFind={onFind} onClip={onClip} />
+        <HomeActions devices={devices} onAddDevice={onAddDevice} onFind={onFind} />
         {/* В приложении для ПК обновление — таблеткой рядом с ассистентом (DesktopAppPill) */}
         {update && !isDesktop && <div style={{ marginBottom: 24 }}><UpdateCard update={update} onLater={onUpdateLater} /></div>}
 
-        {/* Макет 2026-10-27: слева устройства и «Активность», в середине погода с ближайшими делами,
-            ассистент и «Приложение NEXA», справа складка */}
-        {/* Макет 2026-11-12: компактные карточки — home/desktop.jsx. «Приложение NEXA» — лишь когда
-            в приложении для ПК вышло обновление */}
-        <HomeDesktop devices={devices} art={deviceArt} empty={empty} activity={activity} schedule={schedule}
+        <HomeDesktop devices={devices} art={deviceArt} empty={empty} quickActions={quickActions} schedule={schedule}
           extra={isDesktop && update ? <DesktopAppPill update={update} /> : null}
-          onOpenDevice={onOpenDevice} onAllDevices={onAllDevices} onActivity={onActivity}
-          onToday={toToday} onNotes={onNotes} onAssistant={() => onNavigate("assistant")} />
-        {/* Сцена: складка фоном всей Главной — вершины вдоль нижнего края, за карточками */}
-        <FoldScene className="nx-hd-scene" />
+          onOpenDevice={onOpenDevice} onAllDevices={onAllDevices}
+          onToday={toToday} onAssistant={() => onNavigate("assistant")} />
 
       </div>
 
       {/* ══════════ ТЕЛЕФОН ══════════ */}
-      <div className={`ng-home-mobile${exp ? "" : " nx-home-redesign"}`}>
-        {/* Шапка (макет): NEXA по центру, уведомления и быстрые действия справа.
-            Профиль — во вкладке нижней панели, слева пусто */}
+      <div className="ng-home-mobile nx-home-redesign">
         {/* Шапка и поиск закреплены вместе: при прокрутке поиск не уезжает под логотип */}
         <div className="nx-home-top">
           <div className="nx-home-head">
-            <span aria-hidden="true" style={{ height: 40 }} />
-            <span style={{ justifySelf: "center" }}><Logo bare h={22} /></span>
+            <span className="nx-home-logo"><Logo bare h={22} /></span>
             <span style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
               {bell}
               <QuickBtn />
             </span>
           </div>
-          {/* Поиск — широкая таблетка */}
-          {/* Поиск — широкая таблетка; в эксперименте рядом — «AI» (ассистент) */}
-          <div className={exp ? "nx-home-search-row" : undefined}>
+          <div>
             <button type="button" className="nx-row-btn nx-home-search nx-glass" onClick={() => onSearch?.()}>
               {Icon.search({ c: C.text, s: 15 })} Поиск
             </button>
-            {exp && <button type="button" className="nx-exp-ai" onClick={() => onNavigate("assistant")} aria-label="AI — Ассистент" style={{ ...btnReset }}>AI</button>}
           </div>
         </div>
 
@@ -341,7 +338,7 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
             <div className="ng-display" style={{ fontSize: 22, fontWeight: 500 }}>Мои устройства</div>
             <button type="button" className="nx-row-btn" title="Все устройства" onClick={onAllDevices}
               style={{ ...btnReset, display: "flex", alignItems: "center", gap: 8, color: C.muted, fontSize: 18, fontWeight: 600 }}>
-              <span>{exp ? onlineCount : devices.length}</span>
+              <span>{devices.length}</span>
               <span className="nx-status-dot" style={{ color: C.mint, background: C.mint }} />
             </button>
           </div>
@@ -376,35 +373,13 @@ export function ScreenHome({ devices, received = {}, update, onUpdateLater, load
           )}
         </div>
 
-        {exp ? (
-          <>
-            {/* Эксперимент: «Активность» и «Хранилище» рядом, ниже — капли дела и погоды */}
-            <div className={`nx-exp-grid${activityBlock ? "" : " is-one"}`}>
-              {activityBlock && <div className="nx-exp-box nx-exp-act nx-glass nx-glass-subtle" data-nosnippet>{activityBlock}</div>}
-              <ExpStorage files={files} onOpen={(cat) => onOpenCategory?.(cat)} />
-            </div>
-            <ExpBlobs schedule={schedule} onToday={toToday} />
-          </>
-        ) : (
-          <>
-            <div className="nx-home-assistant">{aiPill()}</div>
-            <section className="nx-home-quick" aria-label="Быстрые действия">
-              <h2>Быстрые действия</h2>
-              <div>
-                <button onClick={onUploadFiles}>{Icon.doc({ c: C.mint, s: 24 })}<span>Файл</span></button>
-                <button onClick={() => onNavigate("files")}>{Icon.folder({ c: C.text, s: 24 })}<span>Хранилище</span></button>
-                <button onClick={onClip}>{Icon.copy({ c: C.text, s: 24 })}<span>Буфер обмена</span></button>
-                <button onClick={onNotes}>{Icon.doc({ c: C.text, s: 24 })}<span>Заметки</span></button>
-              </div>
-            </section>
-            {/* Новый мобильный макет: овальные карточки, под ними — активность. */}
-            <div className="nx-home-duo">
-              <HomeWeatherCard className="nx-hw-mob" onOpen={toToday} />
-              <HomeNextCard schedule={schedule} onOpen={toToday} className="nx-hn-mob" />
-            </div>
-            {activityBlock && <div className="nx-act-pill" data-nosnippet>{activityBlock}</div>}
-          </>
-        )}
+        <div className="nx-home-assistant">{aiPill()}</div>
+        {quickActions}
+        <div className="nx-home-duo">
+          <HomeWeatherCard className="nx-hw-mob" onOpen={toToday} />
+          <HomeNextCard schedule={schedule} onOpen={toToday} className="nx-hn-mob" />
+        </div>
+        {exp && <ExpStorage files={files} onOpen={(cat) => onOpenCategory?.(cat)} />}
         {onAbout && (
           <button type="button" className="nx-row-btn nx-pill-card nx-home-more nx-glass nx-glass-subtle" onClick={onAbout}>О системе</button>
         )}

@@ -32,7 +32,8 @@ const TITLES = { home: "NEXA", today: "Сегодня", assistant: "AI-Асси�
 export const HOME = { tab: "home", sub: null, dev: null };
 const DEV_ID_RE = /^[\w-]{1,80}$/;
 
-const norm = (s) => ({ tab: TAB_PATHS[s?.tab] ? s.tab : "home", sub: SUB_PATHS[s?.sub] ? s.sub : null, dev: s?.dev || null });
+let allowActivity = () => true;
+const norm = (s) => s?.sub === "activity" && !allowActivity() ? HOME : ({ tab: TAB_PATHS[s?.tab] ? s.tab : "home", sub: SUB_PATHS[s?.sub] ? s.sub : null, dev: s?.dev || null });
 export const sameScreen = (a, b) => !!a && !!b && a.tab === b.tab && (a.sub || null) === (b.sub || null) && (a.dev || null) === (b.dev || null);
 export const isPlain = (s) => !s.sub && !s.dev;
 const isHome = (s) => isPlain(s) && s.tab === "home";
@@ -174,7 +175,7 @@ function onPop(e) {
   const st = e.state?.nx;
   if (!st || typeof st.i !== "number") {
     // Чужая запись (не наша) — считаем её новым началом
-    const s = screenFromPath(location.pathname) || HOME;
+    const s = norm(screenFromPath(location.pathname) || HOME);
     stack = [{ s, l: 0 }]; idx = 0;
     enqueue({ t: "replace", e: stack[0], i: 0 });
     save(); listener?.(s);
@@ -182,6 +183,7 @@ function onPop(e) {
   }
   idx = st.i;
   stack[idx] = { s: norm(st.s), l: st.l || 0 };
+  if (st.s?.sub === "activity" && !allowActivity()) enqueue({ t: "replace", e: stack[idx], i: idx });
   const dom = layerCount();
   if (stack[idx].l < dom) {
     for (let k = 0; k < dom - stack[idx].l; k++) pressEscape();
@@ -198,18 +200,19 @@ function onPop(e) {
    Приложение (Android) всегда начинает с Главной. Прямой адрес на сайте — свой экран,
    а под ним запись Главной, чтобы Назад вела на Главную. ?pair= и ?login= остаются
    в адресе — их забирает NexaApp. */
-export function bootRoute() {
+export function bootRoute(canShowActivity = () => true) {
   if (booted) return stack[idx].s;
+  allowActivity = canShowActivity;
   booted = true;
   try { window.history.scrollRestoration = "manual"; } catch {}
   const keep = location.search + location.hash;
   const fromPath = isNative ? HOME : screenFromPath(location.pathname);
-  let s = fromPath || HOME;
+  let s = norm(fromPath || HOME);
   const st = window.history.state?.nx;
   let restored = false;
   // Запись истории знает больше адреса (из какого раздела открыто устройство, «Все устройства» под ним) —
   // если её адрес совпадает с нынешним, берём экран из неё
-  if (!isNative && st && typeof st.i === "number" && st.s && pathOf(norm(st.s)) === pathOf(s)) {
+  if (!isNative && !(st?.s?.sub === "activity" && !allowActivity()) && st && typeof st.i === "number" && st.s && pathOf(norm(st.s)) === pathOf(s)) {
     s = norm(st.s);
     // Перезагрузка страницы: берём сохранённую стопку этой вкладки
     try {

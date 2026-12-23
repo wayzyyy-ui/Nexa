@@ -4,7 +4,7 @@
       npx tauri signer generate -w "%USERPROFILE%\.tauri\nexa-updater.key"; в проект не попадает):
       по умолчанию берётся этот файл, иначе — переменная TAURI_SIGNING_PRIVATE_KEY (путь к файлу
       ключа или сам ключ; TAURI_SIGNING_PRIVATE_KEY_PATH сборка Tauri 2.12 не понимает — скрипт
-      переложит её сам); пароль — переменная TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+      переложит её сам); пароль — переменная TAURI_SIGNING_PRIVATE_KEY_PASSWORD или хранилище Windows.
       Ключ и пароль скрипт никуда не выводит и не пишет.
    2. Проверки (не прошли — public/ не трогается): версия не старше опубликованной; открытый ключ
       вписан в tauri.conf.json; подпись установщика сходится с ним и в ней записана эта версия
@@ -15,6 +15,7 @@
    минимальную, --dry-run — собрать и проверить, но ничего не публиковать.
    Подписи кодом (сертификата) у установщика нет: при первом запуске система покажет
    предупреждение — «Подробнее» → «Выполнить в любом случае». */
+import { checkOnce, updateFile } from "./lib/release-runner.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
@@ -28,14 +29,10 @@ import { apiBase, desktopBlock, desktopMinVersion, latestJson } from "./desktop-
 const args = process.argv.slice(2);
 const mode = args.includes("--hard") ? "hard" : args.includes("--soft") ? "soft" : "";
 const dry = args.includes("--dry-run");
-const stop = (msg) => { console.error(`\n✖ ${msg}\n  public/nexa-setup.exe, public/desktop/latest.json и public/version.json не изменены.\n`); process.exit(1); };
+const stop = (msg) => { console.error(`\n✖ ${msg}\n  public/nexa-setup.exe, public/desktop/latest.json и public/version.json не изменены.\n`); throw Error(msg); };
 
 // Проверки перед выпуском (scripts/release-check.mjs) + пакеты Rust (cargo audit, если установлен)
-{
-  const flags = ["--skip-audit", "--skip-db"].filter((f) => args.includes(f)).join(" ");
-  const r = spawnSync(`node scripts/release-check.mjs --desktop ${flags}`, { stdio: "inherit", shell: true, cwd: path(".") });
-  if (r.status !== 0) stop("Проверки перед выпуском не прошли.");
-}
+checkOnce(true);
 
 const CONF = path("desktop/src-tauri/tauri.conf.json");
 const RELEASE_CONF = path("desktop/src-tauri/tauri.release.conf.json");
@@ -56,12 +53,26 @@ if (prev.desktop?.version === version) console.warn(`⚠ Версия ${version}
 // Закрытый ключ: переменные окружения или файл по умолчанию. Сборке передаём ПУТЬ к файлу
 // в TAURI_SIGNING_PRIVATE_KEY (она принимает и путь, и сам ключ); сам ключ скрипт не читает
 const env = { ...process.env };
+const localKey = join(homedir(), ".tauri", "nexa-updater.key");
 if (!env.TAURI_SIGNING_PRIVATE_KEY) {
-  const def = env.TAURI_SIGNING_PRIVATE_KEY_PATH || join(homedir(), ".tauri", "nexa-updater.key");
+  const def = env.TAURI_SIGNING_PRIVATE_KEY_PATH || localKey;
   if (!existsSync(def)) stop(`Нет закрытого ключа подписи обновлений: ни переменной TAURI_SIGNING_PRIVATE_KEY, ни файла ${def}.`);
   env.TAURI_SIGNING_PRIVATE_KEY = def;
 }
 delete env.TAURI_SIGNING_PRIVATE_KEY_PATH;
+
+// DPAPI привязывает пароль к пользователю Windows. Для чужого пути его не используем.
+const vault = join(homedir(), ".tauri", "nexa-updater.dpapi");
+if (process.platform === "win32" && env.TAURI_SIGNING_PRIVATE_KEY === localKey &&
+    env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD === undefined && existsSync(vault)) {
+  const cmd = "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Security; [Console]::Write([Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($env:NEXA_VAULT),$null,'CurrentUser')))";
+  const pass = spawnSync(join(process.env.SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
+    ["-NoProfile", "-NonInteractive", "-Command", cmd], {
+      env: { ...process.env, NEXA_VAULT: vault }, windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    });
+  if (pass.status !== 0 || !pass.stdout) stop("Windows не открыла пароль ключа. Восстановите его по docs/releases.md.");
+  env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD = pass.stdout;
+}
 if (env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD === undefined) {
   console.warn("⚠ Пароль ключа не задан (TAURI_SIGNING_PRIVATE_KEY_PASSWORD). Если ключ с паролем — задайте его в этом окне терминала:\n  $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = \"…\"   (PowerShell)");
 }
@@ -97,8 +108,8 @@ if (dry) {
 }
 
 // ── Публикация: сначала во временные файлы, потом заменяем разом ──
-const PUB_EXE = path("public/nexa-setup.exe"), LATEST = path("public/desktop/latest.json");
-mkdirSync(path("public/desktop"), { recursive: true });
+const PUB_EXE = updateFile("nexa-setup.exe"), LATEST = updateFile("desktop/latest.json");
+mkdirSync(updateFile("desktop"), { recursive: true });
 const apkBefore = JSON.stringify({ ...prev, desktop: undefined });
 copyFileSync(exe, PUB_EXE + ".tmp");
 if (createHash("sha256").update(readFileSync(PUB_EXE + ".tmp")).digest("hex") !== sha256) { rmSync(PUB_EXE + ".tmp", { force: true }); stop("SHA-256 скопированного установщика не совпал — диск? Повторите выпуск."); }
@@ -111,7 +122,7 @@ renameSync(VERSION_FILE + ".tmp", VERSION_FILE);
 if (JSON.stringify({ ...readVersionJson(), desktop: undefined }) !== apkBefore) console.error("✖ Блок APK / web в version.json изменился — так быть не должно, проверьте git diff public/version.json");
 
 console.log(`
-✔ NEXA ${version} для ПК опубликована:
+✔ NEXA ${version} для ПК собрана локально:
   public/nexa-setup.exe — ${(data.length / 1e6).toFixed(2)} МБ, SHA-256 ${sha256.slice(0, 16)}…
   подпись — ключ ${check.keyId} (сверено с tauri.conf.json), версия в подписи ${check.fields.version}
   public/desktop/latest.json и блок desktop в public/version.json

@@ -9,6 +9,7 @@
    index.html в корне архива, пути только с «/» и без «..», размер разумный, нет секретов
    и тестовых адресов, архив читается и его SHA-256 совпадает с записанным файлом.
    В public/ota/ остаются только две последние версии. */
+import { updateFile } from "./lib/release-runner.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { filesOf, makeZip, readZip } from "./lib/zip.mjs";
@@ -27,9 +28,9 @@ export function readNotes() {
 
 export { cmpVersion };
 
-export const VERSION_FILE = path("public/version.json");
+export const VERSION_FILE = updateFile("version.json");
 export const readVersionJson = () => (existsSync(VERSION_FILE) ? JSON.parse(readFileSync(VERSION_FILE, "utf8")) : {});
-const OTA_DIR = path("public/ota/");
+const OTA_DIR = updateFile("ota") + "/";
 const MAX_ZIP = 25 * 1024 * 1024; // больше — что-то лишнее попало в сборку
 const KEEP = 2;
 

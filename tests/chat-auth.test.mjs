@@ -30,3 +30,10 @@ test("сбой проверки — не пускаем", async () => {
   __setUserTest(async () => { throw new Error("down"); });
   assert.equal(await chatAllowed(req("good")), false);
 });
+
+test("временная ошибка проверки аккаунта отличается от неверного токена", async () => {
+  process.env.CHAT_REQUIRE_AUTH = "1";
+  __setUserTest(async () => ({ error: { status: 503 } }));
+  assert.equal(await chatAllowed(req("test"), { reportUnavailable: true }), null);
+  assert.equal(await chatAllowed(req("test")), false);
+});

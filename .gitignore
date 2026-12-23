@@ -52,3 +52,11 @@ desktop/src-tauri/installer/art/bmp
 mini-review.csv
 mini-review.csv.tmp
 .mini-review-state.json
+
+# Локальная сборка NEXA Link и отчёты о выпуске
+dist-link/
+.releases.local/
+
+# Прототип и локальный отчёт о переносе ПК
+/link/
+/docs/pc-transfer-audit.md

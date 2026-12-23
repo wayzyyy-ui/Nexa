@@ -7,7 +7,7 @@ import { thisDeviceKind, NO_DATA, KIND_LABEL, batteryText, netText, diskText } f
 import { C, readTheme, switchTheme, T, PHONE_MQ } from "../ui/theme.js";
 import { Icon } from "../ui/icons.jsx";
 import { sysTime } from "../lib/format.js";
-import { readTilt, saveTilt, tiltNeedsPermission, useMediaQuery, useSwipeBack } from "../lib/hooks.js";
+import { useMediaQuery, useSwipeBack } from "../lib/hooks.js";
 import { readLitePref, liteActive, liteAutoReason, setLitePref, LITE_EVENT } from "../lib/lite.js";
 import { BackCrumb } from "../ui/layout.jsx";
 import { SectionTitle, SettingsGroup, SettingsRow, btnReset, Toggle } from "../ui/base.jsx";
@@ -217,11 +217,6 @@ export function ScreenSettings({ onAbout, user, onLogin, onDeleteData, onApprove
     switchTheme(t, () => setThemeState(t));
   };
 
-  // Фон от наклона телефона: строку показываем только на сенсорных экранах
-  const touch = window.matchMedia?.("(pointer: coarse)").matches;
-  const [tilt, setTiltState] = useState(readTilt);
-  const toggleTilt = async () => setTiltState(await saveTilt(!tilt));
-
   const expUi = useExpUi();
   // Облегчённый режим (src/lib/lite.js): Авто / Вкл / Выкл; «Авто» включается сам на слабом телефоне и при экономии
   const [lite, setLite] = useState(() => ({ pref: readLitePref(), on: liteActive(), why: liteAutoReason() }));
@@ -254,14 +249,6 @@ export function ScreenSettings({ onAbout, user, onLogin, onDeleteData, onApprove
     switch (id) {
       case "appearance": return (
         <SettingsGroup>
-          {touch && (
-            <SettingsRow
-              icon={<span style={{ display: "flex", transform: "rotate(-14deg)" }}>{Icon.phone({ c: C.muted, s: 18 })}</span>}
-              title="Фон от наклона телефона"
-              subtitle={tiltNeedsPermission() && !tilt ? "Нужно разрешить доступ к движению" : "Фон чуть сдвигается, когда наклоняете телефон"}
-              right={<Toggle on={tilt} onClick={toggleTilt} />}
-            />
-          )}
           <SettingsRow
             last={!phone} wrap
             icon={Icon.quick({ c: C.muted, s: 18 })}
@@ -281,9 +268,9 @@ export function ScreenSettings({ onAbout, user, onLogin, onDeleteData, onApprove
             <SettingsRow
               last
               icon={Icon.sparkle({ c: expUi ? C.mint : C.muted, s: 18 })}
-              title="Экспериментальный интерфейс"
-              subtitle="Объёмные устройства, хранилище, дела и погода на Главной."
-              right={<Toggle on={expUi} onClick={() => setExpUi(!expUi)} label="Экспериментальный интерфейс" />}
+              title="Объёмные устройства"
+              subtitle="3D-значки устройств и сводка хранилища на Главной."
+              right={<Toggle on={expUi} onClick={() => setExpUi(!expUi)} label="Объёмные устройства" />}
             />
           )}
         </SettingsGroup>

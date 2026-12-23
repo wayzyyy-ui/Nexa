@@ -101,6 +101,11 @@ export const APP_CSS = `
           /* Свечение фона Главной (макет 2026-10): мятное слева сверху, синее справа */
           --home-glow-a: rgba(0, 180, 160, 0.14); --home-glow-b: rgba(40, 80, 255, 0.12);
           /* Фон Главной (макет 2026-11-18): от левого верхнего угла к правому нижнему */
+          --search-surface: #1A2228; --weather-surface: #0A1D2B;
+          --schedule-surface: linear-gradient(165deg, #031115, #004946);
+          --toolbar-surface: #14232E;
+          --today-side: #06171F; --today-bar: #030E14; --today-input: #0D1720; --today-line: #293A48;
+          --today-text: #F1F7FB; --today-muted: #A1B2C1; --today-icon: #123B39;
           --home-bg-a: #002E28; --home-bg-mid: #001627; --home-bg-b: #002349;
           --surface-line: #304550; --device-off: #102633; --device-online-end: #018D7B; --status-off: #82949F;
           /* Матовые панели: цвет заливки, прозрачность задаёт сам элемент. */
@@ -118,9 +123,6 @@ export const APP_CSS = `
           --fold-hf-a1: #0C336D; --fold-hf-a2: #139CB4; --fold-hf-b1: #00FFDF; --fold-hf-b2: #2DD4BF; --fold-hf-c1: #9DB1FD; --fold-hf-c2: #042AA5;
           /* Объёмная складка (FoldArt, SVG автора): грани — --fold-hf-*, свечение и тень под гранями */
           --hf-glow: #0558FF; --hf-shade: #000000;
-          /* Сцена Главной (FoldScene): a — светлая грань, b — тёмная, c — луч высокой вершины, glow — свет за ней */
-          --scene-a1: var(--fold-hf-b2); --scene-a2: var(--fold-hf-a2); --scene-b1: var(--fold-hf-c2); --scene-b2: var(--fold-hf-a1);
-          --scene-c1: var(--fold-hf-c1); --scene-c2: var(--hf-glow); --scene-glow: var(--hf-glow);
           color-scheme: dark;
         }
         :root[data-theme="light"] {
@@ -144,6 +146,11 @@ export const APP_CSS = `
           --border-strong: rgba(24, 32, 58, 0.24);
           --line-bright: rgba(24, 32, 58, 0.34);
           --home-glow-a: rgba(0, 190, 170, 0.12); --home-glow-b: rgba(60, 100, 255, 0.08);
+          --search-surface: #EDF2F5; --weather-surface: #EAF2F8;
+          --schedule-surface: linear-gradient(165deg, #F8FCFD, #BFEAE4);
+          --toolbar-surface: #E5EDF2;
+          --today-side: var(--panel); --today-bar: var(--panel); --today-input: var(--search-surface); --today-line: var(--surface-line);
+          --today-text: var(--text-strong); --today-muted: #444E63; --today-icon: var(--mint-dark);
           --home-bg-a: #E9E9E9; --home-bg-mid: #D8E8F4; --home-bg-b: #C6E7FF;
           --surface-line: #B4C8D5; --device-off: #D7E3EC; --device-online-end: #A2DFD2; --status-off: #657B89;
           /* Светлая заливка плотнее, чтобы текст читался поверх фоновых складок. */
@@ -164,9 +171,6 @@ export const APP_CSS = `
           --fold-hf-a1: #0C336D; --fold-hf-a2: #139CB4; --fold-hf-b1: #00FFDF; --fold-hf-b2: #2DD4BF; --fold-hf-c1: #9DB1FD; --fold-hf-c2: #042AA5;
           /* Объёмная складка (FoldArt): те же цвета — грани полупрозрачны, на светлом фоне сами светлее */
           --hf-glow: #0558FF; --hf-shade: #000000;
-          /* Сцена Главной днём: те же грани в светлых, «дневных» цветах */
-          --scene-a1: #35D6C2; --scene-a2: #BFF1EC; --scene-b1: #6F9BFF; --scene-b2: #D5E3FF;
-          --scene-c1: #FFFFFF; --scene-c2: #A9C4FF; --scene-glow: #FFFFFF;
           color-scheme: light;
         }
         body { transition: background-color 200ms ease, color 200ms ease; }
@@ -816,8 +820,6 @@ export const APP_CSS = `
             .nx-set-phone .nx-set-avatar, .nx-set-phone .nx-set-name, .nx-set-phone .nx-set-mail, .nx-set-qr,
             .nx-set-phone .nx-set-sheet, .nx-set-page, .nx-set-page.is-leaving { animation: none !important; }
           }
-          /* Открыт раздел — у него своя шапка с «Назад», общей строки со значками нет */
-          body:has(.nx-set-page) .ng-topbar { display: none !important; }
         }
         @media ${PHONE_MQ} {
           /* .nx-tb-fade — во время свайпа строка проявляется / гаснет за пальцем (useTabSwipe) */
@@ -911,22 +913,6 @@ export const APP_CSS = `
           opacity: 0; transition: opacity 360ms ease;
         }
         .nx-chat-backdrop[data-empty="true"] { opacity: 1; }
-        :root[data-theme="light"] .nx-chat-backdrop {
-          --home-bg-a: color-mix(in srgb, var(--action-mint) 32%, var(--bg));
-        }
-        @media (prefers-reduced-motion: no-preference) {
-          .nx-chat-backdrop[data-empty="true"]::before {
-            content: ""; position: absolute; inset: 0;
-            background: radial-gradient(ellipse at 28% 36%, var(--home-bg-a), transparent 47%),
-                        radial-gradient(ellipse at 70% 65%, color-mix(in srgb, var(--blue) 36%, transparent), transparent 49%);
-            background-size: 135% 135%; background-repeat: no-repeat;
-            animation: nx-chat-drift 9s ease-in-out infinite alternate;
-          }
-          @keyframes nx-chat-drift {
-            from { background-position: 0% 75%, 100% 25%; }
-            to { background-position: 100% 25%, 0% 75%; }
-          }
-        }
         @starting-style { .nx-chat-backdrop[data-empty="true"] { opacity: 0; } }
         /* Подсветка привязана к ответу и уходит вместе с индикатором ожидания. */
         .nx-pending-reply { position: relative; isolation: isolate; }
@@ -1215,20 +1201,20 @@ export const APP_CSS = `
   /* «Продолжить здесь?» на телефоне — над нижней панелью (68 px + системная полоса) */
   @media ${PHONE_MQ} { .nx-cont-offer { bottom: calc(76px + var(--sab) + 12px) !important; } body.kb-open .nx-cont-offer { bottom: 12px !important; } }
   /* ─── Экран первого запуска (AuthGate, макет 2026-10) ───────────────────
-     Фон — рендер устройств под тему, справа «стеклянная» карточка. Размытие под
+     Фон — прозрачная сцена на градиенте темы, справа «стеклянная» карточка. Размытие под
      карточкой разрешено только здесь (решение автора, см. CLAUDE.md «Визуальный язык»).
      Внутри карточки подменяем цвета текста и обводок — так шаги кода и входа по QR
      тоже получают вид макета, без отдельной вёрстки */
-  .nx-auth-gate { position: fixed; inset: 0; z-index: 900; overflow-y: auto; overscroll-behavior: none; background: var(--gate-scene); color: var(--gate-text); }
+  .nx-auth-gate { position: fixed; inset: 0; z-index: 900; overflow-y: auto; overscroll-behavior: none; background: linear-gradient(to bottom right, var(--home-bg-a), var(--home-bg-mid), var(--home-bg-b)); color: var(--text); }
   html:has(.nx-auth-gate), html:has(.nx-auth-gate) body { overscroll-behavior: none; }
-  .nx-gate-scene { position: fixed; inset: 0; pointer-events: none; }
-  .nx-gate-scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; user-select: none; }
-  :root[data-theme="dark"] .nx-gate-light, :root[data-theme="light"] .nx-gate-dark { display: none; }
+  /* В макете справа оставлено место под карточку. Центр рисунка — в левой четверти. */
+  .nx-gate-scene { position: absolute; inset: 0 50% 0 0; pointer-events: none; user-select: none; }
+  .nx-gate-scene img { display: block; position: absolute; width: 200%; height: 100%; max-width: none; object-fit: contain; object-position: 26.36% center; }
   .nx-gate-card {
     --text: var(--gate-text); --muted: var(--gate-muted); --muted-soft: var(--gate-muted); --logo: var(--gate-text);
     --border: var(--gate-border); --border-strong: var(--gate-border); --border-soft: var(--gate-border);
-    position: absolute; right: 8.3vw; top: 50%; transform: translateY(-50%);
-    width: min(800px, 44vw); min-height: min(800px, 76vh); box-sizing: border-box;
+    position: absolute; right: 5vw; top: 50%; transform: translateY(-50%);
+    width: min(640px, 44vw); min-height: min(600px, 66vh); box-sizing: border-box;
     display: flex; flex-direction: column; justify-content: center;
     padding: clamp(28px, 3.4vw, 66px); border-radius: 56px; text-align: left;
     background: var(--gate-card); color: var(--gate-text);
@@ -1299,13 +1285,15 @@ export const APP_CSS = `
   .nx-sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Телефон: сверху рендер (сцена с устройствами), снизу — шторка с карточкой */
   @media ${PHONE_MQ} {
-    /* Вертикальный рендер на весь экран (gate-*-m.webp), устройства — в верхней половине */
-    .nx-gate-scene img { object-position: center top; }
-    /* Шторка всегда прижата к низу экрана: сверху — растущий отступ (не меньше 22% высоты),
-       шторка высокая (шаг с кодом, QR) — экран просто прокручивается. Раньше был жёсткий
-       отступ 58vh: высокая шторка уезжала вниз за край, а прокрученная — «отрывалась» от низа */
+    /* На холсте 1080 × 2349 сцена занимает строки 332–961. Оставляем запас
+       по краям и сжимаем её по высоте, если шторке входа нужно больше места. */
+    .nx-gate-scene {
+      position: relative; inset: auto; overflow: hidden; flex: 0 1 59.26vw; min-height: min(96px, 26vw);
+      margin: max(calc(var(--sat) + 76px), min(30.28vw, 13.92vh)) 0 12px;
+    }
+    .nx-gate-scene img { width: 100%; height: 367.03125%; top: -51.09375%; object-position: center; }
     .nx-auth-gate { display: flex; flex-direction: column; }
-    .nx-auth-gate::before { content: ""; flex: 1 0 22vh; }
+    .nx-auth-gate > .nx-gate-card { margin-top: auto; }
     .nx-gate-card {
       position: relative; right: auto; top: auto; transform: none; width: 100%; min-height: 42vh;
       margin-top: 0; flex-shrink: 0; border-radius: 32px 32px 0 0; padding: 30px 22px calc(var(--sab) + 28px);
@@ -1319,6 +1307,14 @@ export const APP_CSS = `
     .nx-gate-top { display: flex; justify-content: center; position: absolute; left: 0; right: 0; top: calc(var(--sat) + 30px); z-index: 1; pointer-events: none; }
     .nx-gate-actions { margin-top: 26px; }
     .nx-gate-title { font-size: 30px; }
+    /* На низком экране оставляем место для композиции и всех ссылок. */
+    @media (max-height: 700px) {
+      .nx-gate-card { padding: 18px 16px calc(var(--sab) + 14px); }
+      .nx-gate-mtitle { font-size: 28px; }
+      .nx-gate-text { font-size: 15px; margin-top: 12px; }
+      .nx-gate-actions { margin-top: 16px; }
+      .nx-gate-about-btn { margin-top: 4px; padding: 7px 10px; }
+    }
   }
   @keyframes nx-swipe-next { from { opacity: 0; transform: translateX(72px); } to { opacity: 1; transform: none; } }
   @keyframes nx-swipe-prev { from { opacity: 0; transform: translateX(-72px); } to { opacity: 1; transform: none; } }
@@ -2547,4 +2543,19 @@ ${DIRECT_TRANSFER_CSS}
 ${TODAY_CSS}
 ${PAIRING_CSS}
 ${FRIENDS_CSS}
+
+/* Единый ритм интерфейса; размер заголовка, строки и подписи зависит от их роли. */
+:root { --ui-weight: 500; --ui-leading: 1.35; }
+:root[data-theme] { --heading: Manrope, sans-serif; --text-h: var(--text); }
+#root :is(div, span, a, button, input, select, textarea, label, p, h1, h2, h3, h4, h5, h6, small, time, summary, dt, dd, li, b, strong):not(:where(.nx-bubble-text *, [contenteditable="true"] *)) {
+  font-weight: var(--ui-weight) !important; line-height: var(--ui-leading) !important;
+}
+#root :is(.nx-home-quick h2, .nx-friends-card h2, .nx-sched-name, .nx-hd-h) { font-size: 18px; }
+#root .ng-topbar .nx-top-search { background: var(--search-surface) !important; color: var(--text) !important; }
+#root :is(.ng-topbar, .nx-home-head) :is(.nx-tb-bell, .nx-tb-quick) {
+  display: inline-flex; justify-content: center; align-items: center; box-sizing: border-box;
+  width: 40px !important; height: 40px !important; padding: 0 !important;
+  border-radius: 50% !important; border: 1px solid transparent !important; background: var(--toolbar-surface) !important;
+}
+#root :is(.ng-topbar, .nx-home-head) :is(.nx-tb-bell, .nx-tb-quick) svg { width: 26px !important; height: 26px !important; }
 `;

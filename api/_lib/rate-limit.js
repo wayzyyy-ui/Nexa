@@ -69,7 +69,7 @@ export async function allowEach(rules) {
     let ok = null;
     if (sb) {
       try {
-        const { data, error } = await sb.rpc('nexa_rate_hit', { p_key: key, p_limit: limit, p_window_seconds: windowSec });
+        const { data, error } = await sb.rpc('nexa_rate_hit', { p_key: key, p_limit: limit, p_window_seconds: windowSec }).abortSignal(AbortSignal.timeout(4000));
         if (!error && typeof data === 'boolean') ok = data;
       } catch {}
     }

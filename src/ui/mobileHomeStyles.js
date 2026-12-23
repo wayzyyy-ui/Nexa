@@ -10,20 +10,15 @@ export const MOBILE_HOME_CSS = `
     padding: calc(28 * var(--hm)) 16px 24px !important;
   }
   .nx-home-redesign .nx-home-head {
-    min-height: calc(36 * var(--hm)); margin: 0 calc(-4 * var(--hm)) calc(12 * var(--hm));
+    min-height: calc(36 * var(--hm)); margin: 0 0 calc(12 * var(--hm));
     grid-template-columns: 1fr auto;
   }
-  .nx-home-redesign .nx-home-head > span:first-child { display: none; }
-  .nx-home-redesign .nx-home-head > span:nth-child(2) { justify-self: start !important; }
-  .nx-home-redesign .nx-home-head > span:nth-child(2) svg { height: calc(25 * var(--hm)); width: auto; }
+  .nx-home-logo { justify-self: start; }
+  .nx-home-logo svg { height: calc(25 * var(--hm)); width: auto; }
   .nx-home-redesign .nx-home-head > span:last-child { gap: 8px !important; }
-  .nx-home-redesign .nx-home-head :is(.nx-tb-quick, .nx-tb-bell) {
-    width: 40px !important; min-width: 40px; height: 40px !important; border: 1px solid var(--border) !important; border-radius: 50%; background: color-mix(in srgb, var(--text) 5%, transparent) !important;
-  }
-  .nx-home-redesign .nx-home-head :is(.nx-tb-quick, .nx-tb-bell) svg { width: calc(23 * var(--hm)) !important; height: calc(23 * var(--hm)) !important; }
   .nx-home-redesign .nx-home-search {
     height: 40px; min-height: 40px; font-size: 16px; gap: 10px; justify-content: flex-start; padding-inline: 16px;
-    background: color-mix(in srgb, var(--text) 10%, var(--bg)) !important;
+    background: var(--search-surface) !important;
     border-color: color-mix(in srgb, var(--text) 24%, transparent) !important;
     box-shadow: none; backdrop-filter: none;
   }
@@ -81,25 +76,25 @@ export const MOBILE_HOME_CSS = `
   .nx-home-quick button:first-child { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 40%, transparent); background: color-mix(in srgb, var(--mint) 10%, transparent); }
   .nx-home-redesign .nx-home-duo { gap: calc(12 * var(--hm)); margin-top: 24px; align-items: stretch; }
   .nx-home-redesign :is(.nx-hw-mob, .nx-hn-mob) {
-    min-height: calc(184 * var(--hm)); border-radius: calc(72 * var(--hm)) !important;
+    min-height: calc(218 * var(--hm)); box-sizing: border-box; border-radius: calc(72 * var(--hm)) !important;
     padding: calc(19 * var(--hm)) calc(14 * var(--hm)) calc(20 * var(--hm)) !important;
-    background: transparent; box-shadow: none; backdrop-filter: none;
+    background: var(--weather-surface) !important; box-shadow: none; backdrop-filter: none;
   }
-  .nx-home-redesign .nx-hw-mob { border-color: color-mix(in srgb, var(--text) 35%, transparent); }
+  .nx-home-redesign .nx-hw-mob { border-color: var(--surface-line); }
   .nx-home-redesign .nx-hw-main { flex: 1; align-items: center; }
   .nx-home-redesign .nx-hw-head { display: block; text-align: center; }
   .nx-home-redesign .nx-hw-title { font-size: calc(16 * var(--hm)); font-weight: 650; }
   .nx-home-redesign .nx-hw-city { font-size: calc(13 * var(--hm)); }
   .nx-home-redesign .nx-hw-date { display: none; }
   .nx-home-redesign .nx-hw-temp { align-self: center; font-size: calc(61 * var(--hm)); margin: calc(14 * var(--hm)) 0 calc(4 * var(--hm)); letter-spacing: -0.065em; }
-  .nx-home-redesign .nx-hw-facet { width: 90%; right: -15%; top: -30%; }
+  .nx-home-redesign .nx-hw-facet { width: 90%; right: -15%; top: 0; }
   .nx-home-redesign .nx-deg-ring { width: 0.23em; height: 0.23em; border-width: 0.045em; margin-left: 0.07em; }
   .nx-home-redesign .nx-hw-cond { font-size: calc(14 * var(--hm)); line-height: 1.25; align-self: flex-start; margin-left: calc(13 * var(--hm)); }
   .nx-home-redesign .nx-hw-feels { font-size: calc(12 * var(--hm)); align-self: flex-start; margin-left: calc(13 * var(--hm)); white-space: nowrap; }
   .nx-home-redesign .nx-hw-mob .nx-weather-attr { align-self: center; font-size: calc(8 * var(--hm)) !important; margin-top: calc(8 * var(--hm)); }
   .nx-home-redesign .nx-hn-mob {
     align-items: center; padding-top: calc(30 * var(--hm)) !important; padding-bottom: calc(40 * var(--hm)) !important;
-    background: linear-gradient(170deg, color-mix(in srgb, var(--mint) 1%, var(--bg)), color-mix(in srgb, var(--mint) 29%, var(--bg))) !important;
+    border: 1px solid var(--mint) !important; background: var(--schedule-surface) !important;
   }
   .nx-home-redesign .nx-hn-title { font-size: calc(16 * var(--hm)); font-weight: 650; }
   .nx-home-redesign .nx-hn-next { width: 100%; align-items: flex-end; padding-right: calc(10 * var(--hm)); box-sizing: border-box; }
@@ -109,9 +104,6 @@ export const MOBILE_HOME_CSS = `
   .nx-home-redesign .nx-hn-what.is-s { font-size: calc(20 * var(--hm)); }
   .nx-home-redesign .nx-hn-what.is-xs { font-size: calc(16 * var(--hm)); overflow-wrap: anywhere !important; }
   .nx-home-redesign .nx-hn-next.is-empty { align-items: center; text-align: center; padding-right: 0; }
-  .nx-home-redesign .nx-act-pill { margin-top: calc(20 * var(--hm)); }
-  .nx-home-redesign .nx-act-pill > section { border-radius: calc(18 * var(--hm)) !important; min-height: calc(140 * var(--hm)); padding: calc(10 * var(--hm)) calc(18 * var(--hm)) !important; }
-  .nx-home-redesign .nx-act-pill > section > div:first-child > span { font-size: calc(18 * var(--hm)) !important; font-weight: 600 !important; }
   .nx-home-redesign .nx-home-more { margin-top: 18px; }
   /* Нижняя панель общая для всех мобильных разделов. */
   .ng-mobile-tabbar { padding: 0 20px calc(var(--sab) + 18px) !important; }
@@ -119,8 +111,6 @@ export const MOBILE_HOME_CSS = `
   .nx-tabbar-pill > div { height: 60px !important; }
   .nx-tabbar-pill button > svg { width: 24px; height: 24px; }
   .nx-tabbar-pill button[aria-label="Главная"] > svg { width: 27px; height: 27px; }
-  /* Звёздочка ассистента нарисована выше центра своей рамки — опускаем, чтобы стояла в ряд с остальными */
-  .nx-tabbar-pill button[aria-label="Ассистент"] > svg { transform: translateY(6%); }
   /* Линии той же толщины на экране, что у прежних значков 26 px: с размером они «жирнели» */
   .nx-tabbar-pill button > svg, .nx-tabbar-pill button > svg * { stroke-width: 1.5; }
   .nx-tabbar-pill button[aria-label="Главная"] > svg, .nx-tabbar-pill button[aria-label="Главная"] > svg * { stroke-width: 1.5; }
@@ -130,8 +120,8 @@ export const MOBILE_HOME_CSS = `
 /* Шапки разделов на телефоне (2026-11-14): всё на одной линии со значками верхней строки
    (поиск, колокольчик, молния: значки 26 px, центр — 46 px от верха экрана плюс вырез --sat) */
 @media ${PHONE_MQ} {
-  /* Главная: колокольчик и молния — того же размера, что на других разделах (были 23 × --hm ≈ 22 px) */
-  .nx-home-redesign .nx-home-head :is(.nx-tb-quick, .nx-tb-bell) svg { width: 26px !important; height: 26px !important; }
+  /* Такой же интервал между круглыми кнопками, как в шапке Главной. */
+  .ng-topbar { column-gap: 8px !important; }
   /* Настройки: QR слева — той же высоты и размера, что значки справа */
   .nx-set-qr { top: calc(26px + var(--sat)) !important; }
   .nx-set-qr svg { width: 26px !important; height: 26px !important; }

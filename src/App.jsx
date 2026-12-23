@@ -42,7 +42,6 @@ import { PAIR_TTL_MS, PAIR_MAX_TRIES, PAIR_LOCK_MS, PAIR_ANSWER_MS, parseNexaQr,
 import { loadFlow, copyText } from "./lib/flow.js";
 import { useOnline, useModalLock, useSheetSwipe, useKeyboardViewport, keyboardBusy, scrollTopNow, useSmoothScroll, usePullToRefresh, useSwipeBack, useMediaQuery } from "./lib/hooks.js";
 import { IconBtn, Toggle, SectionTitle, SettingsRow, SettingsGroup, btnReset } from "./ui/base.jsx";
-import { BackdropFolds, BackdropGrid } from "./ui/backdrop.jsx";
 import { NAV, MobileTabBar, Sidebar, TopBar, SWIPE_ORDER, useTabSwipe } from "./ui/navigation.jsx";
 import { arrowNavTarget, isEditable } from "./lib/keynav.js";
 import { onDesktopOpen, desktopDeviceInfo, desktopSaveFile } from "./lib/desktop.js";
@@ -85,7 +84,7 @@ import { loadSeen, saveSeen, unseenAnnouncements } from "./lib/announce.js";
 import { memoryKey, memoryOnKey, loadMemory, loadMemoryOn, MEMORY_ROWS, MEMORY_MAX, checkMemoryText, findSameMemory, isStyleMemory } from "./lib/memory.js";
 import { ContinueDialog, ContinueOffer } from "./ui/continuity.jsx";
 import { CONT_TTL_MS, CONT_ACK_MS, CONT_CONNECT_MS, CONT_FAIL, contDone, contWhat, contFresh } from "./lib/continuity.js";
-import { ActivityBlock, ScreenActivity } from "./screens/Activity.jsx";
+import { ScreenActivity } from "./screens/Activity.jsx";
 import { ScreenToday } from "./screens/Today.jsx";
 import { ScreenFriends } from "./screens/Friends.jsx";
 import { AccountMenu } from "./ui/AccountMenu.jsx";
@@ -139,7 +138,7 @@ export default function NexaApp() {
   /* С какого экрана начинаем — по адресу (src/lib/router.js): прямая ссылка /files
      открывает «Файлы», перезагрузка — тот же экран. Приложение (Android) и корень
      сайта всегда начинают с Главной */
-  const [boot] = useState(bootRoute);
+  const [boot] = useState(() => bootRoute(() => matchMedia(PHONE_MQ).matches));
   const [tab, setTab] = useState(boot.tab);
   // Раньше раздел помнился в nexa-tab — теперь его хранит адрес, старые ключи не нужны
   useEffect(() => { try { localStorage.removeItem("nexa-tab"); sessionStorage.removeItem("nexa-tab"); } catch {} }, []);
@@ -2028,6 +2027,7 @@ export default function NexaApp() {
      смахиваются вправо — назад, как кнопка «Назад» (та же запись истории). У «Заметок» свой такой жест */
   const overlayRef = useRef(null);
   const phoneNow = useMediaQuery(PHONE_MQ);
+  useEffect(() => { if (!phoneNow) setActivityOpen(false); }, [phoneNow]);
   const overlayKey = securityOpen ? "security" : devicesOpen && !openDeviceId ? "devices" : notesOpen ? "" : aboutOpen ? "about" : activityOpen ? "activity" : openDeviceId ? `dev-${openDeviceId}` : "";
   useSwipeBack(overlayRef, () => window.history.back(), phoneNow && !!overlayKey, overlayKey);
   useTabSwipe(
@@ -2552,7 +2552,7 @@ export default function NexaApp() {
     if (t.sync) { setSyncOpen(true); return; }
     // Общий буфер обмена — Настройки, сразу к его блоку
     if (t.clip) { openSettings("device", "nx-clip-settings"); return; }
-    if (t.activity) { openActivity(); return; }
+    if (t.activity) { if (phoneNow) openActivity(); else setSyncOpen(true); return; }
     if (t.update) { openSettings("apps"); return; }
     if (t.tab) {
       // Настройки уведомлений — сразу к своему разделу
@@ -2875,14 +2875,16 @@ export default function NexaApp() {
       { id: "next", title: "Ближайшее дело", icon: Icon.calendar,
         sub: next ? `${scheduleDayLabel(next.date)}, ${next.time} · ${next.title}` : "Ближайших дел нет — открыть расписание",
         keywords: ["расписание", "сегодня", "дело", "событие", "встреча", "календарь", "план"], run: () => goTab("today") },
-      uid && { id: "activity", title: "Активность и синхронизация", sub: syncText, icon: Icon.refresh,
+      uid && phoneNow && { id: "activity", title: "Активность и синхронизация", sub: syncText, icon: Icon.refresh,
         keywords: ["активность", "лента", "события", "синхронизация", "облако", "статус"], run: openActivity },
+      uid && !phoneNow && { id: "sync", title: "Связь и синхронизация", sub: syncText, icon: Icon.refresh,
+        keywords: ["синхронизация", "облако", "статус"], run: () => setSyncOpen(true) },
       uid && syncError && { id: "resync", title: "Повторить синхронизацию", sub: syncError, icon: Icon.refresh,
         keywords: ["синхронизация", "облако", "повторить"], run: retrySync },
       { id: "search", title: "Глобальный поиск", sub: "Файлы, папки, диалоги, заметки, устройства, настройки", icon: Icon.search,
         keywords: ["поиск", "найти", "искать"], run: () => openSearch() },
     ].filter(Boolean);
-    const note = !uid ? "Передача текста и файлов, поиск устройств и активность — после входа в аккаунт"
+    const note = !uid ? "Передача файлов, отправка текста и поиск устройств — после входа в аккаунт"
       : !online ? "Нет связи — передача, отправка файлов и поиск устройств вернутся вместе со связью"
       : !others ? "Подключите второе устройство — появятся передача, отправка файлов и поиск устройств"
       : !live.length ? "Другие устройства не в сети — передача, файлы и поиск появятся, когда на них откроют NEXA"
@@ -3061,7 +3063,8 @@ export default function NexaApp() {
         setTab={goTab}
         devices={devices}
         onAddDevice={onAddDevice}
-        onUploadFiles={() => uploadInputRef.current?.click()}
+        onFind={findDevice}
+            onUploadFiles={() => uploadInputRef.current?.click()}
         files={files}
         uid={uid}
         onAddFiles={(list) => addFiles(list, null)}
@@ -3088,13 +3091,9 @@ export default function NexaApp() {
             onAllDevices={openAllDevices}
             onSearch={() => openSearch()}
             bell={<NotificationBell notes={notes} onSeen={() => setNotes((s) => ({ ...s, seenAt: Date.now() }))} onClear={() => setNotes({ items: [], seenAt: Date.now() })} onOpen={(t) => openTargetRef.current?.(t)} onSettings={() => openTargetRef.current?.({ tab: "settings", notes: true })} />}
-            activityBlock={uid ? <ActivityBlock items={activity} onOpen={() => { setActivityOpen(true); setOpenDeviceId(null); }} /> : null}
-            activity={uid ? activity : null}
             onClip={() => openSettings("device", "nx-clip-settings")}
-            onUploadFiles={() => uploadInputRef.current?.click()}
-            onActivity={() => { setActivityOpen(true); setOpenDeviceId(null); }}
-            findState={findState}
             onFind={findDevice}
+            onUploadFiles={() => uploadInputRef.current?.click()}
           />
         )}
         {t === "today" && <ScreenToday schedule={scheduleView} onAddItem={addScheduleItem} onUpdateItem={updateScheduleItem} onRemoveItem={removeScheduleItem} onNotes={() => openNotes()} onCreateNote={(text) => notesApi.save(newId(), { text })} notesCount={userNotes.filter((n) => !n.archived).length} friends={friends} onFriends={(query) => { setFriendQuery(query); navTo("friends"); }} />}
@@ -3233,13 +3232,7 @@ export default function NexaApp() {
             <style>{APP_CSS}</style>
             {/* Приложение для ПК: своя верхняя панель окна вместо рамки Windows (titlebar.jsx) */}
             {hasTitleBar && <><style>{TITLEBAR_CSS}</style><DesktopTitleBar /></>}
-      {/* Фон за содержимым: на «Настройках» — сетка-чертёж, на остальных — грани складки */}
-      {tab === "settings" && !openDevice ? <BackdropGrid /> : <BackdropFolds />}
-      {/* Главная (макет 2026-10): мягкое мятно-синее свечение фона — на весь экран, и под боковым меню */}
-      {/* Фон из макета 2026-10 — на Главной, «Сегодня», «Медиа», «Файлах» и под меню у ассистента */}
-      {/* Общий фон-градиент: разделы и экраны поверх них («Активность», «О системе», безопасность) */}
-      {/* С 2026-10-27 и на экране устройства и «Все устройства» (просьба автора — там был старый тёмный фон с линиями) */}
-      {(openDevice || devicesOpen || ["home", "today", "media", "files", "friends", "assistant", "settings"].includes(tab) || aboutOpen || activityOpen || securityOpen) && <div className="nx-home-glow" aria-hidden="true" />}
+      <div className="nx-home-glow" aria-hidden="true" />
       {/* Версия приложения запрещена — поверх всего экран «Обновите» */}
       {appUpdate?.required && <ForceUpdateScreen update={appUpdate} />}
       {/* Приложение: «потяните, чтобы обновить» */}
@@ -3276,7 +3269,7 @@ export default function NexaApp() {
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, position: "relative" }}>
         {/* Одна и та же строка на всех разделах (и у ассистента): место и порядок кнопок не меняются */}
-          <TopBar tab={tab}>
+          <TopBar tab={openDeviceId ? "device" : screenSub || tab}>
             {/* Компьютер (макет 2026-10): поиск таблеткой, часы, уведомления, быстрые действия, профиль.
                 Телефон: поиск значком (таблетка спрятана стилями); на мобильной Главной строки нет — там своя шапка */}
             <button type="button" className="nx-ghost-btn nx-top-search nx-glass" onClick={() => openSearch()} aria-label="Поиск">

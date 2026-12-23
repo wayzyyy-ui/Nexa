@@ -92,3 +92,11 @@
 - Тесты: `npm test` (`tests/*.test.mjs`, встроенный `node:test`) — `returnTracker`.
 
 - Подготовка 0.20.4 (2026-11-29): подписанный APK и OTA собраны в `public/nexa.apk` и `public/ota/web-0.20.4.zip`; versionCode/nativeMin = 2004, подпись APK совпадает с 0.20.3. Пройдены 233 теста JS, 2 теста `ApkDownloadTest`, линтер, статические проверки 24 SQL-файлов и npm audit (нет high/critical в зависимостях приложения). Локальные тесты Postgres зависли в ограниченной среде и пропущены через `--skip-db`; облачная база не проверена без серверного ключа. Установка на реальный телефон не проверялась. Файлы подготовлены локально, публикация требует коммита и пуша.
+
+## Настройка нового ПК — 2026-12-05
+
+Установлены Android Studio Rabbit 2 2026.2.2 Patch 3 в %LOCALAPPDATA%\Programs\Android\android-studio, её JBR 25.0.4.1 и SDK в %LOCALAPPDATA%\Android\Sdk: platform-tools 37.0.3, API 36 revision 2, Build Tools 36.0.0, Command-line Tools. JAVA_HOME, ANDROID_HOME/ANDROID_SDK_ROOT и пользовательский PATH настроены; android/local.properties уже указывал на этот путь.
+
+Новый sdkmanager перенаправляет команды в Android CLI. Пакеты установлены напрямую командой android --no-metrics --sdk=<путь> sdk install platforms/android-36 build-tools/36.0.0: старый синтаксис с точками с запятой у обёртки разбивал имена пакетов. При первоначальном зависании загрузки больших архивов Google использовались частичные HTTPS-запросы; архивы сверены с официальными контрольными суммами до распаковки. [Документация Android CLI](https://developer.android.com/tools/agents/android-cli).
+
+npm run build:android и gradlew.bat testDebugUnitTest assembleRelease --max-workers=2 --no-daemon прошли. В app выполнены 3 Java-теста (2 проверки загрузки APK и 1 шаблонный); старый отчёт testReleaseUnitTest не учитывался. Новый app/build/outputs/apk/release/app-release.apk: версия 0.21.0, code 2100, 9 407 915 байт. apksigner verify прошёл, SHA-256 сертификата совпадает с public/nexa.apk. APK не опубликован и версия не повышалась. Установка, фоновые функции и разрешения на телефоне отложены пользователем.

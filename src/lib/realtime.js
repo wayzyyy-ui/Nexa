@@ -330,11 +330,13 @@ export function useDeviceLink(uid, handlers) {
         config: { private: true, broadcast: { self: false, ack: true }, presence: { key: me.device_id } },
       });
       channelRef.current = channel;
-      channel.on("presence", { event: "sync" }, () => setPeers(flattenPresence(channel.presenceState())));
+      channel.on("presence", { event: "sync" }, () => {
+        if (!closed && channel) setPeers(flattenPresence(channel.presenceState()));
+      });
       // Слушаем только известные события — остальные до нас не доходят
       for (const ev of LINK_EVENTS) channel.on("broadcast", { event: ev }, ({ payload }) => receive(ev, payload));
       channel.subscribe(async (st, err) => {
-        if (closed) return;
+        if (closed || !channel) return;
         if (st === "SUBSCRIBED") {
           setStatus("online");
           joinedAt.current = new Date().toISOString();
@@ -353,16 +355,16 @@ export function useDeviceLink(uid, handlers) {
     // тогда сразу снова «на связи» и берём свежий список «кто онлайн».
     // Если соединение всё же порвалось, библиотека переподключится сама (SUBSCRIBED выше)
     const onOnline = () => {
-      if (channel && channel.state === "joined") {
-        setStatus("online");
-        setPeers(flattenPresence(channel.presenceState()));
-        channel.track(presence()).catch(() => {});
-      } else {
-        setStatus((s) => (s === "offline" ? "connecting" : s));
-      }
+      if (closed) return;
+      if (channel?.state === "joined" && supabase.realtime.isConnected()) setStatus("online");
+      else setStatus((s) => s === "offline" ? "connecting" : s);
+      refresh();
     };
+    const onShow = (event) => { if (event.persisted && closed) setGen((g) => g + 1); };
     // Закрыли страницу — уходим из канала (статус «онлайн» пропадёт у других)
     const leave = () => {
+      closed = true;
+      channelRef.current = null;
       if (!channel) return;
       channel.untrack().catch(() => {});
       supabase.removeChannel(channel);
@@ -371,11 +373,13 @@ export function useDeviceLink(uid, handlers) {
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
     window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", onShow);
     return () => {
       closed = true;
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", onShow);
       leave();
       channelRef.current = null;
       setPeers([]);
@@ -399,7 +403,9 @@ export function useDeviceLink(uid, handlers) {
       setStatus((s) => (s === "online" ? "connecting" : s));
       // Мёртвое соединение библиотека считает существующим и connect() пропускает —
       // сначала закрываем его (без связи это мгновенно), потом подключаемся
-      Promise.resolve(rt.disconnect?.()).catch(() => {}).then(() => { try { rt.connect(); } catch {} });
+      Promise.resolve(rt.disconnect?.()).catch(() => {}).then(() => {
+        if (channelRef.current === ch && navigator.onLine !== false) { try { rt.connect(); } catch {} }
+      });
       return;
     }
     if (ch.state === "joined") {
